@@ -47,16 +47,16 @@ class Adam(BaseOptimizer):
             v = b2 * v + (1.0 - b2) * (g ** 2)
             mh = m / (1.0 - b1 ** t)
             vh = v / (1.0 - b2 ** t)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             theta -= lr * mh / (np.sqrt(vh) + eps)
 
             gnorm = float(np.linalg.norm(g))
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
@@ -109,16 +109,16 @@ class AdaBelief(BaseOptimizer):
             s = b2 * s + (1.0 - b2) * ((g - m) ** 2) + eps
             mh = m / (1.0 - b1 ** t)
             sh = s / (1.0 - b2 ** t)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             theta -= lr * mh / (np.sqrt(sh) + eps)
 
             gnorm = float(np.linalg.norm(g))
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
@@ -165,16 +165,16 @@ class RMSProp(BaseOptimizer):
         for t in range(1, max_steps + 1):
             cost, g = cost_fn.cost_and_gradient(theta)
             v = decay * v + (1.0 - decay) * (g ** 2)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             theta -= lr * g / (np.sqrt(v) + eps)
 
             gnorm = float(np.linalg.norm(g))
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
@@ -228,16 +228,16 @@ class Yogi(BaseOptimizer):
             v = v - (1.0 - b2) * np.sign(v - g2) * g2
             mh = m / (1.0 - b1 ** t)
             vh = v / (1.0 - b2 ** t)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             theta -= lr * mh / (np.sqrt(np.abs(vh)) + eps)
 
             gnorm = float(np.linalg.norm(g))
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
@@ -290,16 +290,16 @@ class SRAdam(BaseOptimizer):
             s = b2 * s + (1.0 - b2) * ((g - m) ** 2)
             mhat = m / (1.0 - b1 ** t)
             shat = s / (1.0 - b2 ** t)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             theta -= lr * mhat / (shat + lambda_reg + eps)
 
             gnorm = float(np.linalg.norm(g))
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:

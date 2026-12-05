@@ -256,9 +256,17 @@ def _save_run_summary_csv(summaries, results_dir, sfx):
     if not summaries:
         return
     path = os.path.join(results_dir, f"run_summary{sfx}.csv")
+    current_hams = {str(r.get("ham", "")) for r in summaries}
+    preserved = []
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f):
+                if str(row.get("ham", "")) not in current_hams:
+                    preserved.append(row)
+    all_rows = preserved + summaries
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(summaries[0].keys()))
-        w.writeheader(); w.writerows(summaries)
+        w.writeheader(); w.writerows(all_rows)
     print(f"  [Benchmark] Run summary → {path}")
 
 

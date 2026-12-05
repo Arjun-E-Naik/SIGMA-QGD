@@ -151,7 +151,7 @@ def main():
     device_pref = args.device or cfg.get("device", "auto")
     dev, gpu_status = make_device(max(n_qubits, 1), device_pref=device_pref, verbose=True)
 
-        print(f"  SIGMA-QGD v9.0 — {exp_type.upper()}")
+    print(f"  SIGMA-QGD v9.0 — {exp_type.upper()}")
     print(f"  Config: {args.config}")
     print(f"  Backend: {gpu_status}")
     print(f"  n_qubits={n_qubits}  reps={reps}  n_seeds={n_seeds}  max_steps={max_steps}")

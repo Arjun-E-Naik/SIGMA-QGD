@@ -157,11 +157,12 @@ def plot_consolidated_figure(shot_data, cma_data, out_pdf, out_png):
 
     ax1.set_xscale("log")
     ax1.set_yscale("log")
+    ax1.set_ylim(0.006, 4.8)
     ax1.set_xlabel(r"Shot Budget per Circuit $M$ (log scale)")
     ax1.set_ylabel(r"Exact Ground-State Energy Gap $|E(\boldsymbol{\theta}^*) - E_0|$")
     ax1.set_title("(a) Finite-Shot Noise Robustness ($N=15$ seeds)", fontweight="bold")
     ax1.grid(True, which="both", ls="--", lw=0.5, alpha=0.6)
-    ax1.legend(loc="upper right", framealpha=0.95)
+    ax1.legend(loc="lower left", framealpha=0.95)
 
     # Panel B: Budget-Matched CMA-ES vs. SIGMA-QGD (1024 shots)
     regime_order = ["TFIM_10q", "TFIM_12q", "XXZ_10q", "XXZ_12q"]
@@ -206,11 +207,17 @@ def plot_consolidated_figure(shot_data, cma_data, out_pdf, out_png):
         p_val = cma_data[key]["wilcoxon_p"]
         max_y = max(np.max(sig_pts), np.max(cma_pts))
         star = "***" if p_val < 0.001 else ("**" if p_val < 0.01 else ("*" if p_val < 0.05 else "n.s."))
-        ax2.text(x[idx], max_y + 0.15, f"{star}\n($p={p_val:.1e}$)",
+        if p_val < 1e-3:
+            exp = int(np.floor(np.log10(p_val)))
+            mant = p_val / (10 ** exp)
+            p_fmt = rf"$p={mant:.1f}\times 10^{{{exp}}}$"
+        else:
+            p_fmt = rf"$p={p_val:.4f}$"
+        ax2.text(x[idx], max_y + 0.15, f"{star}\n({p_fmt})",
                  ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#333333")
 
     # Dummy artists for clean legend
-    patch_sig = plt.Rectangle((0, 0), 1, 1, facecolor=sigma_color, edgecolor="#007A65", alpha=0.75, label="SIGMA-QGD v9.0")
+    patch_sig = plt.Rectangle((0, 0), 1, 1, facecolor=sigma_color, edgecolor="#007A65", alpha=0.75, label="SIGMA-QGD")
     patch_cma = plt.Rectangle((0, 0), 1, 1, facecolor=cma_color, edgecolor="#A82322", alpha=0.75, label="CMA-ES (Budget-Matched)")
     ax2.legend(handles=[patch_sig, patch_cma], loc="upper left", framealpha=0.95)
 
@@ -246,8 +253,8 @@ def generate_consolidated_table(shot_data, cma_data, out_tex, out_csv, out_md):
     for ham, nq, label, circ in regime_order:
         key = f"{ham}_{nq}q"
         d = cma_data[key]
-        sig_m, sig_s = np.mean(d["sigma_gaps"]), np.std(d["sigma_gaps"])
-        cma_m, cma_s = np.mean(d["cma_gaps"]), np.std(d["cma_gaps"])
+        sig_m, sig_s = np.mean(d["sigma_gaps"]), np.std(d["sigma_gaps"], ddof=1)
+        cma_m, cma_s = np.mean(d["cma_gaps"]), np.std(d["cma_gaps"], ddof=1)
         p_val = d["wilcoxon_p"]
         cma_rows.append({
             "regime": label,

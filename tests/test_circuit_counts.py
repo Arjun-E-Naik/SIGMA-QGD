@@ -26,6 +26,9 @@ def assert_circuits_per_step(name: str, expected: int, n: int = 3, r: int = 1, s
     assert not failures, (
         f"{name}: expected {expected} circuits/step, wrong at steps {failures[:5]}"
     )
+    assert sum(per_step) == res.n_circuits, (
+        f"{name}: sum(circuits_hist)={sum(per_step)} != res.n_circuits={res.n_circuits}"
+    )
     print(f"  PASS: {name:<22} circuits/step={expected} (p={p})")
 
 
@@ -41,16 +44,19 @@ def test_all_circuit_counts():
         "H-QNG (Shi&Wang)": 2 * p + 1,
         "Diag-Hessian": 2 * p + 1,
         "Diag-QNG": 3 * p + 2,
-        "QN-SPSA": 8,
+        "QN-SPSA": 9,
         "COBYLA": 1,
         "SPSA": 3,
     }
     print(f"\nCircuit count audit (n={n}, reps={r}, p={p})")
+    failures = []
     for name, exp in expected.items():
         try:
             assert_circuits_per_step(name, exp, n=n, r=r, steps=5)
         except Exception as e:
             print(f"  FAIL: {name}: {e}")
+            failures.append((name, str(e)))
+    assert not failures, f"Circuit count failures: {failures}"
     print("\n[test_all_circuit_counts] Complete.")
 
 

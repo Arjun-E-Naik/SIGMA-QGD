@@ -103,7 +103,7 @@ def generate_consolidated_hessian(data_dir: str, out_dirs: list):
     p_data = [data[k]["pearson_arr"] for k in reg_keys]
     
     bp1 = ax.boxplot(p_data, tick_labels=labels, patch_artist=True,
-                     widths=0.45, showmeans=True,
+                     widths=0.45, showmeans=True, showfliers=False,
                      meanprops={"marker": "D", "markerfacecolor": "white", "markeredgecolor": "black", "markersize": 5.5},
                      medianprops={"color": "black", "linewidth": 1.5})
                      
@@ -137,7 +137,7 @@ def generate_consolidated_hessian(data_dir: str, out_dirs: list):
     s_data = [data[k]["spearman_arr"] for k in reg_keys]
     
     bp2 = ax.boxplot(s_data, tick_labels=labels, patch_artist=True,
-                     widths=0.45, showmeans=True,
+                     widths=0.45, showmeans=True, showfliers=False,
                      meanprops={"marker": "D", "markerfacecolor": "white", "markeredgecolor": "black", "markersize": 5.5},
                      medianprops={"color": "black", "linewidth": 1.5})
                      

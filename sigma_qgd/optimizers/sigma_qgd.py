@@ -307,12 +307,12 @@ class SigmaQGD(BaseOptimizer):
             else:
                 d = mhat
 
-            theta = theta - eta_0 * d
-            phase = lscape.classify(cost, gnorm)
-
             if cost < best_e:
                 best_e = cost
                 best_theta = theta.copy()
+
+            theta = theta - eta_0 * d
+            phase = lscape.classify(cost, gnorm)
 
             restarted = False
             if (self.use_restarts and lscape.no_imp >= cfg["no_imp_lim"] and n_restarts < max_restarts):

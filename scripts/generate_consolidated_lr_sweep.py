@@ -174,12 +174,13 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
             lw     = LW.get(m, 1.8)
 
             # Plot curve with errorbars
+            lbl_lr = "H-QNG" if "H-QNG" in m else ("SIGMA-QGD" if "SIGMA" in m else m)
             line = ax.errorbar(
                 lr_grid, means, yerr=stds,
                 fmt=f"{ls}{marker}", color=color, lw=lw,
                 markersize=6 if m != "SIGMA-QGD v9.0" else 7.5,
                 capsize=3.5, capthick=1.0, elinewidth=1.0,
-                label="Hess-Mag" if "H-QNG" in m else m, alpha=0.92, zorder=5 if m == "SIGMA-QGD v9.0" else 3
+                label=lbl_lr, alpha=0.92, zorder=5 if m == "SIGMA-QGD v9.0" else 3
             )
 
             # Highlight minimum with a star
@@ -296,10 +297,10 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
             x10 = table_data[m]["XXZ 10-Qubit"]
             x12 = table_data[m]["XXZ 12-Qubit"]
             
-            # Highlight SIGMA-QGD in bold
             is_sigma = (m == "SIGMA-QGD v9.0")
+            disp_m = "SIGMA-QGD" if is_sigma else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
             fmt = "**{}**" if is_sigma else "{}"
-            f.write(f"| {fmt.format(m)} "
+            f.write(f"| {fmt.format(disp_m)} "
                     f"| {t10[0]} | {fmt.format(f'{t10[1]:.4f} +/- {t10[2]:.4f}')} "
                     f"| {t12[0]} | {fmt.format(f'{t12[1]:.4f} +/- {t12[2]:.4f}')} "
                     f"| {x10[0]} | {fmt.format(f'{x10[1]:.4f} +/- {x10[2]:.4f}')} "
@@ -340,7 +341,8 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
                     return f"\\textbf{{{lr}}} & \\textbf{{{s}}}"
                 return f"{lr} & {s}"
 
-            name_tex = m.replace("&", "\\&")
+            disp_m = "SIGMA-QGD" if m == "SIGMA-QGD v9.0" else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
+            name_tex = disp_m.replace("&", "\\&")
             if m == "SIGMA-QGD v9.0":
                 name_tex = f"\\textbf{{{name_tex}}}"
 

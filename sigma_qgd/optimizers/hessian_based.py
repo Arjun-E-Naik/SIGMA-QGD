@@ -52,6 +52,10 @@ class DiagHessian(BaseOptimizer):
         for t in range(1, max_steps + 1):
             cost, g, hess_diag = cost_fn.cost_gradient_and_diag_hessian(theta)
 
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             F_diag = np.where(hess_diag > 0.0, hess_diag + lambda_reg, lambda_reg)
             d = g / F_diag
             theta -= lr * d
@@ -60,10 +64,6 @@ class DiagHessian(BaseOptimizer):
             eh.append(cost)
             gh.append(gnorm)
             ch.append(2 * p + 1)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:

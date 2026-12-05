@@ -11,6 +11,7 @@ import numpy as np
 
 try:
     from ..core.config import derive_config
+    from ..core.device import make_device
     from ..core.evaluator import CostEvaluator
     from ..core.progress import ProgressReporter
     from ..core.utils import get_initial_theta

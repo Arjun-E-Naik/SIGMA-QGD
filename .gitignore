@@ -23,7 +23,10 @@ scratch/
 *.orig
 *.ipynb
 *.pdf
+!figures/*.pdf
+!QIP/figures/*.pdf
 paper_text_full.txt
+sigma_results/
 
 # Operating system artifacts
 Thumbs.db

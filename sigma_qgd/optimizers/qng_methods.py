@@ -69,6 +69,10 @@ class DiagQNG(BaseOptimizer):
 
         for t in range(1, max_steps + 1):
             cost = cost_fn(theta)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
+
             g = cost_fn.gradient(theta)
             gnorm = float(np.linalg.norm(g))
             sv_base = cost_fn.statevector(theta)
@@ -86,10 +90,6 @@ class DiagQNG(BaseOptimizer):
             eh.append(cost)
             gh.append(gnorm)
             ch.append(n_total)
-
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
 
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
@@ -117,7 +117,7 @@ class QNSPSA(BaseOptimizer):
     """
 
     supports_lr = False
-    N_CIRCUITS = 8
+    N_CIRCUITS = 9
 
     def run(
         self,
@@ -205,6 +205,7 @@ class QNSPSA(BaseOptimizer):
                 d = d * (clip_bound / d_norm)
 
             theta_cand = theta - ak * d
+            theta_eval = theta
 
             # Step-blocking rule
             if blocking:
@@ -213,17 +214,18 @@ class QNSPSA(BaseOptimizer):
                 if cand_cost <= cost + tol:
                     theta = theta_cand
                     cost = cand_cost
+                    theta_eval = theta
             else:
                 theta = theta_cand
 
             gnorm = float(np.linalg.norm(g_sp))
             eh.append(cost)
             gh.append(gnorm)
-            ch.append(self.N_CIRCUITS)
+            ch.append(9 if blocking else 8)
 
             if cost < best_e:
                 best_e = cost
-                best_theta = theta.copy()
+                best_theta = theta_eval.copy()
 
             rep.update(k, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
 

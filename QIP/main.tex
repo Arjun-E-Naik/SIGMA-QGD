@@ -51,10 +51,10 @@
 \author*[1]{\fnm{Arjun E.} \sur{Naik}}\email{bt24csd005@iiitn.ac.in}
 \author[1]{\fnm{Jitendra} \sur{Tembhurne}}\email{jtembhurne@iiitn.ac.in}
 
-\affil*[1]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Indian Institute of Information Technology}, \orgaddress{\city{Nagpur}, \state{Maharashtra}, \postcode{441108}, \country{India}}}
+\affil*[1]{\orgdiv{Department of Computer Science and Engineering}, \orgname{Indian Institute of Information Technology}, \orgaddress{\city{Nagpur}, \state{Maharashtra}, \postcode{441108}, \country{India}}. Corresponding author ORCID: 0009-0001-0681-5396; Tel.: +91 7975188070}
 
 \abstract{
-Classical optimization remains a primary bottleneck in Variational Quantum Eigensolvers (VQEs). Even with exact parameter-shift gradients, the energy landscape mixes narrow, ill-conditioned valleys with near-flat plateaus. First-order methods like Adam and SPSA ignore landscape curvature. Diagonal quantum natural gradient (QNG) accounts for geometry but demands $3p+2$ circuits per step. To bridge this gap, we introduce \textbf{SIGMA-QGD}, an optimizer that extracts a diagonal curvature proxy directly from the temporal variance of parameter-shift gradients along the optimization path, requiring zero extra quantum circuits. We establish a theoretical foundation proving: (1) an asymptotic proportionality between trajectory variance and squared Hessian diagonal elements under local quadraticity and aggregate diagonal dominance ($\delta\sqrt{p} \ll |H_{ii}|$); (2) uniform two-sided bounds on the resulting preconditioner; (3) strict descent guaranteed under an empirical coordinate-wise margin condition; and (4) an ergodic stationarity convergence rate of $\mathcal{O}(1/T)$, scaling as $\mathcal{O}(1/\sqrt{T})$ under finite-shot quantum measurement noise. Validated against exact parameter-shift Hessian diagonals across 10- and 12-qubit TFIM and XXZ spin chains, the variance proxy shows consistent positive correlation (Pearson $r \in [0.57, 0.63]$ on TFIM, $r \approx 0.30$ on XXZ; $p < 10^{-4}$ across $>394{,}000$ evaluations). Across 11 optimizers, SIGMA-QGD achieves an order-of-magnitude lower ground-state energy gap on TFIM and the lowest mean gap on XXZ within a standard $2p+1$ circuit budget, statistically matching natural-gradient and adaptive baselines on 12-qubit XXZ.
+Classical optimization remains a primary bottleneck in Variational Quantum Eigensolvers (VQEs). Even with exact parameter-shift gradients, the energy landscape mixes narrow, ill-conditioned valleys with near-flat plateaus. First-order methods like Adam and SPSA ignore landscape curvature. Diagonal quantum natural gradient (QNG) accounts for geometry but demands $3p+2$ circuits per step. To bridge this gap, we introduce \textbf{SIGMA-QGD} (\emph{Sampled Iterative Gradient Moment Adaptation for Quantum Gradient Descent}), an optimizer that extracts a diagonal curvature proxy directly from the temporal variance of parameter-shift gradients along the optimization path, requiring zero extra quantum circuits. We establish a theoretical foundation proving: (1) an asymptotic proportionality between trajectory variance and squared Hessian diagonal elements under local quadraticity and aggregate diagonal dominance ($\delta\sqrt{p} \ll |H_{ii}|$); (2) uniform two-sided bounds on the resulting preconditioner; (3) strict descent guaranteed under an empirical coordinate-wise margin condition; and (4) an ergodic stationarity convergence rate of $\mathcal{O}(1/T)$, scaling as $\mathcal{O}(1/\sqrt{T})$ under finite-shot quantum measurement noise. Validated against exact parameter-shift Hessian diagonals across 10- and 12-qubit TFIM and XXZ spin chains, the variance proxy shows consistent positive correlation (Pearson $r \in [0.57, 0.63]$ on TFIM, $r \approx 0.30$ on XXZ; $p < 10^{-4}$ across $>394{,}000$ coordinate-step evaluations). Across 11 optimizers, SIGMA-QGD achieves an order-of-magnitude lower ground-state energy gap on TFIM and the lowest mean gap on XXZ within a standard $2p+1$ circuit budget, statistically matching natural-gradient and adaptive baselines on 12-qubit XXZ.
 }
 
 \keywords{Variational Quantum Eigensolver (VQE), Classical optimization, Curvature preconditioning, Gradient trajectory variance, Quantum natural gradient}
@@ -111,7 +111,7 @@ yielding $g_i = -A_i \sin(\theta_i + \phi_i)$ and $H_{ii} = -A_i \cos(\theta_i +
 H_{ii}(\boldsymbol{\theta}) = \frac{1}{2}\left(E\left(\boldsymbol{\theta} + \frac{\pi}{2}\mathbf{e}_i\right) + E\left(\boldsymbol{\theta} - \frac{\pi}{2}\mathbf{e}_i\right) - 2E(\boldsymbol{\theta})\right)
 \label{eq:exact_hessian}
 \end{equation}
-is algebraically exact \cite{mari2021estimating,wierichs2022general}. Because the forward and backward shifted evaluations are already executed to compute the parameter-shift gradient (Eq.~\eqref{eq:param_shift}), evaluating Eq.~\eqref{eq:exact_hessian} requires only one unshifted evaluation $E(\boldsymbol{\theta})$, totaling $2p+1$ circuits. We implement this exact signal in two baselines: Hess-Mag (scaling updates by $|H_{ii}| + \lambda_{\text{reg}}$) and Diag-Hessian (Levenberg--Marquardt diagonal Newton).
+is algebraically exact \cite{mari2021estimating,wierichs2022general}. Because the forward and backward shifted evaluations are already executed to compute the parameter-shift gradient (Eq.~\eqref{eq:param_shift}), evaluating Eq.~\eqref{eq:exact_hessian} requires only one unshifted evaluation $E(\boldsymbol{\theta})$, totaling $2p+1$ circuits. We implement this exact second-order signal in Diag-Hessian (Levenberg--Marquardt diagonal Newton using $\max(H_{ii}, 0) + \lambda_{\text{reg}}$). To cover diagonal pullback natural gradients within the same $2p+1$ budget, we also benchmark H-QNG (Diagonal) \cite{shi2025hamiltonian}, which scales coordinates via $T_{ii} = g_i^2 / (2\|\mathbf{a}\|_2 + \lambda_{\text{reg}})$ from Hamiltonian Pauli coefficients $\mathbf{a}$.
 
 Why estimate curvature via trajectory variance if exact $H_{ii}$ costs only $2p+1$ circuits? Three structural reasons motivate this choice:
 \begin{enumerate}
@@ -140,7 +140,7 @@ Adam \cite{kingma2014adam} & No & None & $2p$ (or $2p+1$) & Empirical \\
 AdaBelief \cite{zhuang2020adabelief} & Partial (Mom. Var) & None & $2p$ (or $2p+1$) & Empirical \\
 \addlinespace[2pt]
 Diag-QNG \cite{stokes2020quantum} & Yes (QFI metric) & Metric Overlaps & $3p+2$ & Yes (Metric) \\
-Hess-Mag (This work) & Yes (Exact $|H_{ii}|$) & None & $2p+1$ & Empirical \\
+H-QNG (Diagonal) \cite{shi2025hamiltonian} & Yes (Pullback diag.) & None & $2p+1$ & Empirical \\
 Diag-Hessian (This work) & Yes (Exact $H_{ii}$) & None & $2p+1$ & Yes (LM-Safeguard) \\
 L-BFGS-B / CG & Yes (Secant approx.) & Line Searches & $2p + \mathcal{O}(k)$ & Line-search dependent \\
 \midrule
@@ -256,7 +256,10 @@ Under Assumptions~\ref{ass:quadraticity}--\ref{ass:bounded_curvature}, the sampl
 \end{equation}
 where the residual $\mathcal{R}_i$ is bounded by:
 \begin{equation}
-|\mathcal{R}_i| \le 2 M r \left( \delta r \sqrt{p} + \frac{L}{2} r^2 \right) + \left( \delta r \sqrt{p} + \frac{L}{2} r^2 \right)^2 = \mathcal{O}\left( (M \delta \sqrt{p} + \delta^2 p) r^2 + M L r^3 + L^2 r^4 \right).
+\begin{aligned}
+|\mathcal{R}_i| &\le 2 M r \left( \delta r \sqrt{p} + \frac{L}{2} r^2 \right) + \left( \delta r \sqrt{p} + \frac{L}{2} r^2 \right)^2 \\
+&= \mathcal{O}\left( (M \delta \sqrt{p} + \delta^2 p) r^2 + M L r^3 + L^2 r^4 \right).
+\end{aligned}
 \label{eq:prop1_remainder}
 \end{equation}
 When parameters move actively across the window ($\operatorname{Var}_{W_t}[\theta_i] = \Theta(r^2)$), the diagonal curvature term $H_{ii}(\boldsymbol{\theta}^*)^2 \operatorname{Var}_{W_t}[\theta_i]$ dominates the residual provided $\delta \sqrt{p} \ll |H_{ii}(\boldsymbol{\theta}^*)|$ (Assumption~\ref{ass:diag_dominance}) and displacement $r$ is sufficiently small.
@@ -280,7 +283,10 @@ Standard Newton-Raphson scales steps by $H_{ii}^{-1}$, whereas our proxy scales 
 
 To connect the local window analysis of Proposition~\ref{prop:variance_curvature} to the full-history Welford accumulator in Algorithm~\ref{alg:sigma_qgd}, partition the trajectory $\{1,\dots,t\}$ into $K = t/w$ local windows $W_1, \dots, W_K$ with reference points $\boldsymbol{\theta}_k^*$. By the law of total variance, the full-history Welford estimator decomposes as:
 \begin{equation}
-\hat{\sigma}_i^2(t) = \frac{t}{t-1}\left( \frac{1}{K}\sum_{k=1}^K \frac{w-1}{w}\hat{\sigma}_i^2(W_k) + \operatorname{Var}_{k}\!\big[\bar{g}_i(W_k)\big] \right) = \frac{1}{K}\sum_{k=1}^K H_{ii}(\boldsymbol{\theta}_k^*)^2 \operatorname{Var}_{W_k}[\theta_i] + \operatorname{Var}_{k}\!\big[\bar{g}_i(W_k)\big] + \mathcal{O}(\bar{\mathcal{R}}_i).
+\begin{aligned}
+\hat{\sigma}_i^2(t) &= \frac{t}{t-1}\left( \frac{1}{K}\sum_{k=1}^K \frac{w-1}{w}\hat{\sigma}_i^2(W_k) + \operatorname{Var}_{k}\!\big[\bar{g}_i(W_k)\big] \right) \\
+&= \frac{1}{K}\sum_{k=1}^K H_{ii}(\boldsymbol{\theta}_k^*)^2 \operatorname{Var}_{W_k}[\theta_i] + \operatorname{Var}_{k}\!\big[\bar{g}_i(W_k)\big] + \mathcal{O}(\bar{\mathcal{R}}_i).
+\end{aligned}
 \end{equation}
 Thus, full-history accumulation computes the path-averaged squared diagonal curvature plus macroscopic gradient drift. This preserves curvature memory in late-stage plateaus ($\operatorname{Var}_{W_K}[\theta_i] \to 0$) where a memoryless sliding window or exponential moving average would collapse to $\lambda_{\text{reg}}$.
 \end{remark}
@@ -303,50 +309,50 @@ Because $\hat{\sigma}_i^2 \ge 0$, the lower bound follows from $\lambda_{\text{r
 
 \begin{proposition}[Descent Direction Guarantee under Margin Condition]
 \label{prop:descent}
-Let $\mathcal{S}_+ = \{i : \hat{m}_{t,i}(-g_{t,i}) \ge 0\}$ and $\mathcal{S}_- = \{j : \hat{m}_{t,j}(-g_{t,j}) < 0\}$ partition coordinate indices at step $t$. Under Assumptions~\ref{ass:displacement} and \ref{ass:bounded_curvature}, the update direction $\mathbf{d}_t = \hat{\mathbf{m}}_t \oslash \mathbf{F}(t)$ guarantees strict descent ($\langle \mathbf{d}_t, -\mathbf{g}_t \rangle > 0$) if:
+Let $\mathcal{S}_+ = \{i : \hat{m}_{t,i} g_{t,i} \ge 0\}$ and $\mathcal{S}_- = \{j : \hat{m}_{t,j} g_{t,j} < 0\}$ partition coordinate indices at step $t$. Under Assumptions~\ref{ass:displacement} and \ref{ass:bounded_curvature}, the update $\boldsymbol{\theta}_t = \boldsymbol{\theta}_{t-1} - \eta_0 \mathbf{d}_t$ with $\mathbf{d}_t = \hat{\mathbf{m}}_t \oslash \mathbf{F}(t)$ defines a strict descent direction ($\langle -\mathbf{d}_t, -\mathbf{g}_t \rangle = \langle \mathbf{d}_t, \mathbf{g}_t \rangle > 0$) if:
 \begin{equation}
-\sum_{i \in \mathcal{S}_+} \frac{\hat{m}_{t,i} (-g_{t,i})}{F_i(t)} > \sum_{j \in \mathcal{S}_-} \frac{|\hat{m}_{t,j} g_{t,j}|}{F_j(t)}.
+\sum_{i \in \mathcal{S}_+} \frac{\hat{m}_{t,i} g_{t,i}}{F_i(t)} > \sum_{j \in \mathcal{S}_-} \frac{|\hat{m}_{t,j} g_{t,j}|}{F_j(t)}.
 \label{eq:margin_condition}
 \end{equation}
 A sufficient condition using the uniform bounds from Proposition~\ref{prop:boundedness} is:
 \begin{equation}
-\sum_{i \in \mathcal{S}_+} \hat{m}_{t,i} (-g_{t,i}) > \kappa \sum_{j \in \mathcal{S}_-} |\hat{m}_{t,j} g_{t,j}|, \qquad \kappa = \frac{F_{\max}}{\lambda_{\text{reg}}}.
+\sum_{i \in \mathcal{S}_+} \hat{m}_{t,i} g_{t,i} > \kappa \sum_{j \in \mathcal{S}_-} |\hat{m}_{t,j} g_{t,j}|, \qquad \kappa = \frac{F_{\max}}{\lambda_{\text{reg}}}.
 \label{eq:kappa_margin}
 \end{equation}
-When coordinate-wise alignment holds ($\mathcal{S}_- = \emptyset$), descent holds unconditionally: $\langle \mathbf{d}_t, -\mathbf{g}_t \rangle \ge \frac{1}{F_{\max}} \langle \hat{\mathbf{m}}_t, -\mathbf{g}_t \rangle > 0$.
+When coordinate-wise alignment holds ($\mathcal{S}_- = \emptyset$), descent holds unconditionally: $\langle \mathbf{d}_t, \mathbf{g}_t \rangle \ge \frac{1}{F_{\max}} \langle \hat{\mathbf{m}}_t, \mathbf{g}_t \rangle > 0$.
 \end{proposition}
 
 \begin{proof}
 Decomposing the preconditioned inner product:
 \begin{equation}
-\langle \mathbf{d}_t, -\mathbf{g}_t \rangle = \sum_{i \in \mathcal{S}_+} \frac{\hat{m}_{t,i}(-g_{t,i})}{F_i(t)} - \sum_{j \in \mathcal{S}_-} \frac{|\hat{m}_{t,j} g_{t,j}|}{F_j(t)}.
+\langle \mathbf{d}_t, \mathbf{g}_t \rangle = \sum_{i \in \mathcal{S}_+} \frac{\hat{m}_{t,i} g_{t,i}}{F_i(t)} - \sum_{j \in \mathcal{S}_-} \frac{|\hat{m}_{t,j} g_{t,j}|}{F_j(t)}.
 \end{equation}
 Positivity holds when the first term exceeds the second. Applying the uniform bounds $\lambda_{\text{reg}} \le F_k(t) \le F_{\max}$ yields Eq.~\eqref{eq:kappa_margin}. When $\mathcal{S}_- = \emptyset$, the negative sum vanishes.
 \end{proof}
 
 \begin{assumption}[Coordinate-wise Momentum Alignment]
 \label{ass:alignment}
-At step $t$, bias-corrected momentum and negative gradient share signs coordinate-wise:
+At step $t$, bias-corrected momentum and parameter-shift gradient share signs coordinate-wise (so $-\hat{\mathbf{m}}_t$ aligns with $-\mathbf{g}_t$):
 \begin{equation}
-\hat{m}_{t,i} (-g_{t,i}) \ge 0 \quad \forall i \in \{1, \dots, p\}.
+\hat{m}_{t,i} g_{t,i} \ge 0 \quad \forall i \in \{1, \dots, p\}.
 \end{equation}
 \end{assumption}
 
 \begin{remark}[Aggregate Alignment vs. Coordinate-wise Margin]
 \label{rem:alignment_margin}
-A positive inner product $\langle \hat{\mathbf{m}}_t, -\mathbf{g}_t \rangle > 0$ does not guarantee that a diagonal preconditioner will descend. For example, let $\mathbf{F} = (0.1, 0.005)^\top$ and $\hat{\mathbf{m}}_t \odot (-\mathbf{g}_t) = (1.0, -0.5)^\top$. While the unscaled vectors align ($\langle \hat{\mathbf{m}}_t, -\mathbf{g}_t \rangle = 0.5 > 0$), the preconditioned inner product evaluates to:
+A positive aggregate inner product $\langle \hat{\mathbf{m}}_t, \mathbf{g}_t \rangle > 0$ does not guarantee that a diagonal preconditioner will descend. For example, let $\mathbf{F} = (0.1, 0.005)^\top$ and $\hat{\mathbf{m}}_t \odot \mathbf{g}_t = (1.0, -0.5)^\top$. While the unscaled step $-\hat{\mathbf{m}}_t$ is a descent direction ($\langle \hat{\mathbf{m}}_t, \mathbf{g}_t \rangle = 0.5 > 0$), the preconditioned inner product evaluates to:
 \[
-\langle \mathbf{d}_t, -\mathbf{g}_t \rangle = \frac{1.0}{0.1} + \frac{-0.5}{0.005} = 10 - 100 = -90 < 0.
+\langle \mathbf{d}_t, \mathbf{g}_t \rangle = \frac{1.0}{0.1} + \frac{-0.5}{0.005} = 10 - 100 = -90 < 0.
 \]
-The second coordinate's opposing sign is amplified by its small preconditioner value, driving the update uphill. Assumption~\ref{ass:alignment} provides a simple sufficient condition, while Proposition~\ref{prop:descent} formalizes the general necessary and sufficient margin criterion.
+The second coordinate's opposing sign is amplified by its small preconditioner value, driving $-\mathbf{d}_t$ uphill. Assumption~\ref{ass:alignment} provides a simple sufficient condition, while Proposition~\ref{prop:descent} formalizes the general necessary and sufficient margin criterion.
 \end{remark}
 
 \paragraph{Dynamical self-damping.}
-Coordinate-wise alignment ($\mathcal{S}_- = \emptyset$, Assumption~\ref{ass:alignment}) holds empirically in 67.10\% (TFIM) and 71.93\% (XXZ) of coordinate-step pairs. When misalignments occur ($\hat{m}_{t,j} g_{t,j} > 0$), they appear almost exclusively on jittery coordinates oscillating across valley walls. On these coordinates, $\hat{\sigma}_j^2$ is large and inflates $F_j(t) \gg \lambda_{\text{reg}}$, suppressing the negative terms in Eq.~\eqref{eq:margin_condition}. Across all models, $\max_{i,t} F_i(t)/\lambda_{\text{reg}}$ remained in $[12.4, 48.6]$, far below the worst-case bound $\kappa \le 200$--$400$. In practice, $\langle \mathbf{d}_t, -\mathbf{g}_t \rangle > 0$ held in 100.0\% of evaluated optimization steps (200/200).
+Across $N=20$ independent seeds ($200$ steps each), coordinate-wise alignment ($\hat{m}_{t,i} g_{t,i} \ge 0$, Assumption~\ref{ass:alignment}) holds in $79.17\%$ (TFIM 10q), $78.00\%$ (TFIM 12q), $78.15\%$ (XXZ 10q), and $74.98\%$ (XXZ 12q) of non-zero coordinate-step pairs. When misalignments occur ($\hat{m}_{t,j} g_{t,j} < 0$), they arise primarily on high-variance coordinates oscillating across valley walls, where $\hat{\sigma}_j^2$ inflates $F_j(t) \gg \lambda_{\text{reg}}$ and suppresses the negative sum in Eq.~\eqref{eq:margin_condition}. Across all runs, the peak condition ratio $\max_{i,t} F_i(t)/\lambda_{\text{reg}}$ reached $233.96$ (TFIM 10q), $224.66$ (TFIM 12q), $404.75$ (XXZ 10q), and $402.30$ (XXZ 12q), well below the global clipping ceiling ($\kappa \le 14{,}401$ at $p=36$). In practice, strict descent ($\langle \mathbf{d}_t, \mathbf{g}_t \rangle > 0$) held in $99.75\%$--$99.78\%$ of all TFIM steps ($99.88\%$--$100.0\%$ post-warmup: $3{,}216/3{,}220$ at 10q and $3{,}220/3{,}220$ at 12q) and $98.72\%$--$98.92\%$ of all XXZ steps ($98.42\%$--$98.73\%$ post-warmup), totaling $99.29\%$ ($15{,}887/16{,}000$) across all evaluated steps.
 
 \begin{theorem}[Non-Convex Stationarity Convergence Rate]
 \label{thm:convergence}
-Let $E: \mathbb{R}^p \to \mathbb{R}$ be $L_g$-smooth with lower-bounded minimum $E^* > -\infty$ (where $L_g, M \le \sum_k |c_k|$ are known a priori from the Hamiltonian Pauli coefficients). Suppose the margin condition of Proposition~\ref{prop:descent} holds with alignment factor $\gamma_0 > 0$ such that $\langle \mathbf{d}_t, -\mathbf{g}_t \rangle \ge \frac{\gamma_0}{F_{\max}} \|\mathbf{g}_t\|_2^2$ (which holds unconditionally when $\beta = 0$ with $\gamma_0 = 1$, or empirically under Proposition~\ref{prop:descent} for $\beta > 0$), where $F_{\max} = 2c G_{\max}^2 + \lambda_{\text{reg}}$ is from Proposition~\ref{prop:boundedness}, and the step size satisfies $\eta_0 < \frac{2\gamma_0 \lambda_{\text{reg}}^2 (1-\beta)}{L_g F_{\max}}$. Then the iterates $\{\boldsymbol{\theta}_{t-1}\}_{t=1}^T$ from Algorithm~\ref{alg:sigma_qgd} satisfy:
+Let $E: \mathbb{R}^p \to \mathbb{R}$ be $L_g$-smooth with lower-bounded minimum $E^* > -\infty$ (where $L_g, M \le \sum_k |c_k|$ are known a priori from the Hamiltonian Pauli coefficients). Suppose the margin condition of Proposition~\ref{prop:descent} holds with alignment factor $\gamma_0 > 0$ such that $\langle \mathbf{d}_t, \mathbf{g}_t \rangle \ge \frac{\gamma_0}{F_{\max}} \|\mathbf{g}_t\|_2^2$ (which holds unconditionally when $\beta = 0$ with $\gamma_0 = 1$, or empirically under Proposition~\ref{prop:descent} for $\beta > 0$), where $F_{\max} = \max(1, 2c G_{\max}^2 + \lambda_{\text{reg}})$ accounts for both Proposition~\ref{prop:boundedness} and the warmup identity scaling ($\mathbf{F} = \mathbf{I}$ for $t < t_{\text{warm}}$), and the step size satisfies $\eta_0 < \frac{2\gamma_0 \lambda_{\text{reg}}^2 (1-\beta)}{L_g F_{\max}}$. Then the iterates $\{\boldsymbol{\theta}_{t-1}\}_{t=1}^T$ from Algorithm~\ref{alg:sigma_qgd} satisfy:
 \begin{equation}
 \min_{1 \le t \le T} \|\nabla E(\boldsymbol{\theta}_{t-1})\|_2^2 \le \frac{E(\boldsymbol{\theta}_0) - E^*}{\mathcal{C} \cdot T} = \mathcal{O}\left(\frac{1}{T}\right),
 \label{eq:ergodic_rate}
@@ -363,7 +369,7 @@ By $L_g$-smoothness of $E(\boldsymbol{\theta})$ for $\boldsymbol{\theta}_t = \bo
 \begin{equation}
 E(\boldsymbol{\theta}_t) \le E(\boldsymbol{\theta}_{t-1}) - \eta_0 \langle \mathbf{g}_t, \mathbf{d}_t \rangle + \frac{L_g \eta_0^2}{2} \|\mathbf{d}_t\|_2^2.
 \end{equation}
-Applying $\langle \mathbf{d}_t, -\mathbf{g}_t \rangle \ge \frac{\gamma_0}{F_{\max}} \|\mathbf{g}_t\|_2^2$ and $\|\mathbf{d}_t\|_2 \le \|\hat{\mathbf{m}}_t\|_2 / \lambda_{\text{reg}}$:
+Applying $\langle \mathbf{d}_t, \mathbf{g}_t \rangle \ge \frac{\gamma_0}{F_{\max}} \|\mathbf{g}_t\|_2^2$ and $\|\mathbf{d}_t\|_2 \le \|\hat{\mathbf{m}}_t\|_2 / \lambda_{\text{reg}}$ (since $\lambda_{\text{reg}} \le \min(1, \lambda_{\text{reg}}) = \lambda_{\text{reg}}$):
 \begin{equation}
 E(\boldsymbol{\theta}_T) - E(\boldsymbol{\theta}_0) \le -\frac{\eta_0 \gamma_0}{F_{\max}} \sum_{t=1}^T \|\mathbf{g}_t\|_2^2 + \frac{L_g \eta_0^2}{2 \lambda_{\text{reg}}^2} \sum_{t=1}^T \|\hat{\mathbf{m}}_t\|_2^2.
 \end{equation}
@@ -432,7 +438,7 @@ with $J_{xy}=1.0$, $J_z=0.5$, $h=0.1$, and exact ground energies $-15.2761$ ($n=
 We use a hardware-efficient $RY$--CNOT ansatz with depth $r=3$, yielding $p=30$ ($n=10$) and $p=36$ ($n=12$) parameters. Angles are initialized from $\text{Uniform}(-\pi/8, \pi/8)$ with paired random seeds across all optimizers.
 
 \paragraph{Baselines and circuit accounting.}
-We benchmark 11 optimizers: first-order adaptive methods Adam, AdaBelief, RMSProp, and Yogi ($2p+1$ circuits/step); exact second-order baselines Hess-Mag and Diag-Hessian ($2p+1$, via Eq.~\eqref{eq:exact_hessian}); Diag-QNG ($3p+2$); and derivative-free methods COBYLA (1 call/step), SPSA (3) \cite{spall1992multivariate,spall1997accelerated,spall1998implementation,spall2000adaptive}, QN-SPSA (9) \cite{gacon2021simultaneous}, and budget-matched CMA-ES \cite{novak2025benchmarking}.
+We benchmark 11 optimizers: first-order adaptive methods Adam, AdaBelief, RMSProp, and Yogi ($2p+1$ circuits/step); exact second-order baseline Diag-Hessian ($\max(H_{ii}, 0) + \lambda_{\text{reg}}$ via Eq.~\eqref{eq:exact_hessian}); diagonal Hamiltonian-aware QNG H-QNG (Diagonal) \cite{shi2025hamiltonian} ($2p+1$); Diag-QNG ($3p+2$); and derivative-free methods COBYLA (1 call/step), SPSA (3) \cite{spall1992multivariate,spall1997accelerated,spall1998implementation,spall2000adaptive}, QN-SPSA (9) \cite{gacon2021simultaneous}, and budget-matched CMA-ES \cite{novak2025benchmarking}.
 
 \paragraph{Statistical testing.}
 All pairwise differences are evaluated using two-sided paired Wilcoxon signed-rank tests with Holm--Bonferroni step-down corrections.
@@ -480,7 +486,7 @@ Quantitatively, under Lemma~\ref{lem:secant}, the unexplained log-variance fract
 
 \subsection{Learning-Rate Sweep}
 \label{sec:lr_sweep_results}
-Every gradient-based optimizer was evaluated across a standardized grid $\eta \in \{0.001, 0.005, 0.01, 0.02, 0.05, 0.1\}$ on both Hamiltonians. Table~\ref{tab:lr_sweep_summary} reports optimal step sizes $\eta^*$ and resulting mean gaps.
+Every gradient-based optimizer was evaluated across a standardized grid $\eta \in \{0.001, 0.005, 0.01, 0.05, 0.1\}$ on both Hamiltonians. Table~\ref{tab:lr_sweep_summary} reports optimal step sizes $\eta^*$ and resulting mean gaps.
 
 \begin{table}[htbp]
 \centering
@@ -495,13 +501,13 @@ Every gradient-based optimizer was evaluated across a standardized grid $\eta \i
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
 & $\eta^*$ & $\Delta E$ & $\eta^*$ & $\Delta E$ & $\eta^*$ & $\Delta E$ & $\eta^*$ & $\Delta E$ \\
 \midrule
-\textbf{SIGMA-QGD v9.0} & \textbf{0.1} & \textbf{0.0091 $\pm$ 0.0018} & \textbf{0.1} & \textbf{0.0107 $\pm$ 0.0008} & \textbf{0.1} & \textbf{1.2670 $\pm$ 0.5183} & 0.1 & 1.8538 $\pm$ 0.7672 \\
+\textbf{SIGMA-QGD} & \textbf{0.1} & \textbf{0.0091 $\pm$ 0.0018} & \textbf{0.1} & \textbf{0.0107 $\pm$ 0.0008} & \textbf{0.1} & \textbf{1.2670 $\pm$ 0.5183} & 0.1 & 1.8538 $\pm$ 0.7672 \\
 Adam & 0.1 & 0.1020 $\pm$ 0.1000 & 0.1 & 0.1377 $\pm$ 0.0596 & 0.1 & 2.2947 $\pm$ 0.9253 & 0.1 & 2.3458 $\pm$ 0.8965 \\
 AdaBelief & 0.1 & 0.0751 $\pm$ 0.0858 & 0.1 & 0.1128 $\pm$ 0.0577 & 0.1 & 2.4898 $\pm$ 0.8771 & 0.01 & 1.7934 $\pm$ 0.7127 \\
 Yogi & 0.1 & 0.1092 $\pm$ 0.1070 & 0.1 & 0.1662 $\pm$ 0.0957 & 0.1 & 2.3267 $\pm$ 0.9600 & 0.1 & 2.3921 $\pm$ 0.9049 \\
 RMSProp & 0.01 & 0.3876 $\pm$ 0.0530 & 0.01 & 0.4757 $\pm$ 0.0561 & 0.05 & 2.3214 $\pm$ 0.8798 & \textbf{0.05} & \textbf{1.5795 $\pm$ 0.5941} \\
 Diag-Hessian & 0.1 & 0.4374 $\pm$ 0.0054 & 0.1 & 0.5588 $\pm$ 0.0050 & 0.1 & 1.9296 $\pm$ 0.7444 & 0.1 & 2.4350 $\pm$ 0.8453 \\
-Hess-Mag & 0.001 & 0.4400 $\pm$ 0.0215 & 0.001 & 0.5370 $\pm$ 0.0447 & 0.001 & 2.0225 $\pm$ 0.8297 & 0.001 & 1.9218 $\pm$ 0.6795 \\
+H-QNG (Diagonal) & 0.001 & 0.4400 $\pm$ 0.0215 & 0.001 & 0.5370 $\pm$ 0.0447 & 0.001 & 2.0225 $\pm$ 0.8297 & 0.001 & 1.9218 $\pm$ 0.6795 \\
 \bottomrule
 \end{tabular}%
 }
@@ -513,7 +519,7 @@ On the 12-qubit XXZ sweep ($N=5$ seeds), standard errors are large ($\approx 0.2
 
 \subsection{Hyperparameter Sensitivity}
 \label{sec:sensitivity_results}
-We conducted one-factor-at-a-time sweeps over multiplier $c \in \{0.5, 1, 2, 4, 6\}$ (at $\lambda_{\text{reg}} = 0.001$) and regularizer $\lambda_{\text{reg}} \in \{0.0005, 0.001, 0.005, 0.01, 0.05\}$ (at $c = 1.0$) across $N=15$ seeds. Table~\ref{tab:sensitivity_consolidated} and Figure~\ref{fig:sensitivity_consolidated} summarize these sweeps.
+We conducted one-factor-at-a-time sweeps at step size $\eta_0 = 0.05$ over multiplier $c \in \{0.5, 1, 2, 4, 6\}$ (at $\lambda_{\text{reg}} = 0.001$) and regularizer $\lambda_{\text{reg}} \in \{0.0005, 0.001, 0.005, 0.01, 0.05\}$ (at $c = 1.0$) across $N=15$ seeds. Table~\ref{tab:sensitivity_consolidated} and Figure~\ref{fig:sensitivity_consolidated} summarize these sweeps.
 
 \begin{table}[htbp]
 \centering
@@ -559,7 +565,7 @@ All 11 optimizers were executed across 200 iterations over $N=20$ independent se
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comprehensive benchmark of SIGMA-QGD v9.0 against 10 baselines ($N=20$ seeds, 200 iterations). Mean gap $\Delta E \pm \sigma$, circuits per run (10q / 12q), and Holm-adjusted Wilcoxon $p$-values against SIGMA-QGD. ``Superior all'': $p_{\text{Holm}} < 0.05$ across all four regimes. ``Superior (3/4)'': significant on TFIM 10q, TFIM 12q, and XXZ 10q ($p_{\text{Holm}} \le 0.006$), with parity or statistical ties on XXZ 12q. Diag-QNG is shown at its full 200-step budget ($+50\%$ circuits); at a matched circuit budget (132 steps), its gaps are $0.428$, $0.441$, $1.821$, and $2.115$.}
+\caption{Comprehensive benchmark of SIGMA-QGD against 10 baselines ($N=20$ seeds, 200 iterations). Mean gap $\Delta E \pm \sigma$, circuits per run (10q / 12q), and Holm-adjusted Wilcoxon $p$-values against SIGMA-QGD. ``Superior all'': $p_{\text{Holm}} < 0.05$ across all four regimes. ``Superior (3/4)'': significant on TFIM 10q, TFIM 12q, and XXZ 10q ($p_{\text{Holm}} \le 0.006$), with parity or statistical ties on XXZ 12q. Diag-QNG is shown at its full 200-step budget ($+50\%$ circuits); at a matched circuit budget (132 steps), its cumulative-best gaps are $0.446$, $0.482$, $1.843$, and $2.079$.}
 \label{tab:main_benchmark_consolidated}
 \label{tab:benchmark_10q}
 \label{tab:benchmark_12q}
@@ -571,17 +577,17 @@ All 11 optimizers were executed across 200 iterations over $N=20$ independent se
 \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
 & & $\Delta E$ & $p_{\text{Holm}}$ & $\Delta E$ & $p_{\text{Holm}}$ & $\Delta E$ & $p_{\text{Holm}}$ & $\Delta E$ & $p_{\text{Holm}}$ & & \\
 \midrule
-\textbf{SIGMA-QGD v9.0} & 0.1 & \textbf{0.0092 $\pm$ 0.0019} & --- & \textbf{0.0112 $\pm$ 0.0013} & --- & \textbf{1.4889 $\pm$ 0.7845} & --- & \textbf{1.8408 $\pm$ 0.8336} & --- & 12,200 / 14,600 & \textbf{Proposed} \\
+\textbf{SIGMA-QGD} & 0.1 & \textbf{0.0092 $\pm$ 0.0019} & --- & \textbf{0.0112 $\pm$ 0.0013} & --- & \textbf{1.4889 $\pm$ 0.7845} & --- & \textbf{1.8408 $\pm$ 0.8336} & --- & 12,200 / 14,600 & \textbf{Proposed} \\
 \addlinespace[2pt]
 Adam & 0.1 & 0.1074 $\pm$ 0.1128 & $< 10^{-4}$ & 0.1700 $\pm$ 0.1016 & $< 10^{-4}$ & 2.0897 $\pm$ 0.9620 & $0.3 \times 10^{-3}$ & 2.1438 $\pm$ 0.8288 & $0.07$ & 12,200 / 14,600 & Superior (3/4); Comp. \\
 COBYLA & --- & 0.5194 $\pm$ 0.0152 & $< 10^{-4}$ & 0.6781 $\pm$ 0.0142 & $< 10^{-4}$ & 3.5387 $\pm$ 1.2916 & $< 10^{-4}$ & 4.8212 $\pm$ 1.7641 & $< 10^{-4}$ & 200 & Superior all \\
 SPSA & --- & 0.5300 $\pm$ 0.0269 & $< 10^{-4}$ & 0.7259 $\pm$ 0.0496 & $< 10^{-4}$ & 7.0031 $\pm$ 2.4327 & $< 10^{-4}$ & 7.3224 $\pm$ 2.2899 & $< 10^{-4}$ & 600 & Superior all \\
 Diag-QNG & 0.05 & 0.4068 $\pm$ 0.0351 & $< 10^{-4}$ & 0.4172 $\pm$ 0.0755 & $< 10^{-4}$ & 1.6895 $\pm$ 0.8629 & $0.004$ & 1.9602 $\pm$ 0.7913 & $0.49$ & 18,400 / 22,000 & Superior (3/4); Tie \\
 QN-SPSA & --- & 0.9927 $\pm$ 0.1833 & $< 10^{-4}$ & 1.4196 $\pm$ 0.2338 & $< 10^{-4}$ & 9.3955 $\pm$ 1.4751 & $< 10^{-4}$ & 12.0128 $\pm$ 1.3116 & $< 10^{-4}$ & 1,800 & Superior all \\
-AdaBelief & 0.1 & 0.0907 $\pm$ 0.1168 & $< 10^{-4}$ & 0.1421 $\pm$ 0.0959 & $< 10^{-4}$ & 2.0853 $\pm$ 0.9609 & $0.006$ & 2.0653 $\pm$ 0.7821 & $0.16$ & 12,200 / 14,600 & Superior (3/4); Comp. \\
+AdaBelief & 0.1 / 0.01 & 0.0907 $\pm$ 0.1168 & $< 10^{-4}$ & 0.1421 $\pm$ 0.0959 & $< 10^{-4}$ & 2.0853 $\pm$ 0.9609 & $0.006$ & 2.0653 $\pm$ 0.7821 & $0.16$ & 12,200 / 14,600 & Superior (3/4); Comp. \\
 RMSProp & 0.01 / 0.05 & 0.3996 $\pm$ 0.0470 & $< 10^{-4}$ & 0.4948 $\pm$ 0.0543 & $< 10^{-4}$ & 2.0988 $\pm$ 0.8883 & $< 10^{-4}$ & 1.9248 $\pm$ 0.7486 & $0.52$ & 12,200 / 14,600 & Superior (3/4); Tie \\
 Yogi & 0.1 & 0.1111 $\pm$ 0.1087 & $< 10^{-4}$ & 0.1861 $\pm$ 0.1110 & $< 10^{-4}$ & 2.1026 $\pm$ 0.9648 & $0.002$ & 2.0697 $\pm$ 0.8481 & $0.16$ & 12,200 / 14,600 & Superior (3/4); Comp. \\
-Hess-Mag & 0.001 & 0.4431 $\pm$ 0.0199 & $< 10^{-4}$ & 0.5497 $\pm$ 0.0366 & $< 10^{-4}$ & 2.1303 $\pm$ 0.9442 & $0.006$ & 2.3332 $\pm$ 0.8833 & $0.045$ & 12,200 / 14,600 & Superior all \\
+H-QNG (Diagonal) & 0.001 & 0.4431 $\pm$ 0.0199 & $< 10^{-4}$ & 0.5497 $\pm$ 0.0366 & $< 10^{-4}$ & 2.1303 $\pm$ 0.9442 & $0.006$ & 2.3332 $\pm$ 0.8833 & $0.045$ & 12,200 / 14,600 & Superior all \\
 Diag-Hessian & 0.1 & 0.4384 $\pm$ 0.0043 & $< 10^{-4}$ & 0.5609 $\pm$ 0.0075 & $< 10^{-4}$ & 2.1888 $\pm$ 0.9059 & $0.006$ & 2.7090 $\pm$ 0.9432 & $0.10$ & 12,200 / 14,600 & Superior (3/4); Comp. \\
 \bottomrule
 \end{tabular}%
@@ -589,7 +595,7 @@ Diag-Hessian & 0.1 & 0.4384 $\pm$ 0.0043 & $< 10^{-4}$ & 0.5609 $\pm$ 0.0075 & $
 \end{table}
 
 \subsubsection{Performance on the Commuting TFIM Chain}
-On TFIM, SIGMA-QGD achieves an order-of-magnitude accuracy lead over all 10 baselines. At 10 qubits, it reaches $\Delta E = 0.0092 \pm 0.0019$, whereas adaptive baselines AdaBelief ($0.0907$), Adam ($0.1074$), and Yogi ($0.1111$) produce errors $10$--$12\times$ higher. At 12 qubits, SIGMA-QGD scales to $\Delta E = 0.0112 \pm 0.0013$, while competitors degrade to $0.1421$--$0.1861$ ($13$--$17\times$). All TFIM comparisons are statistically superior ($p_{\text{Holm}} < 10^{-4}$). Optimization convergence trajectories across iterations are shown in Figure~\ref{fig:benchmark_convergence}.
+On TFIM, SIGMA-QGD achieves an order-of-magnitude accuracy lead over all 10 baselines. At 10 qubits, it reaches $\Delta E = 0.0092 \pm 0.0019$, whereas adaptive baselines AdaBelief ($0.0907$), Adam ($0.1074$), and Yogi ($0.1111$) produce errors $10$--$12\times$ higher. At 12 qubits, SIGMA-QGD scales to $\Delta E = 0.0112 \pm 0.0013$, while competitors degrade to $0.1421$--$0.1861$ ($13$--$17\times$). All TFIM comparisons are statistically superior ($p_{\text{Holm}} < 10^{-4}$). Optimization convergence trajectories across iterations are shown in Figure~\ref{fig:benchmark_convergence}. Note the characteristic transient spike at step $t_{\text{warm}} = 40$ on TFIM: activating trajectory-variance preconditioning boosts low-variance coordinates up to $\lambda_{\text{reg}}^{-1} = 200\times$, transiently kicking iterates out of the warm-up local plateau near $E \approx -10.15$ into the deeper valley reaching $E \approx -10.63$.
 
 \begin{figure}[htbp]
 \centering
@@ -599,7 +605,7 @@ On TFIM, SIGMA-QGD achieves an order-of-magnitude accuracy lead over all 10 base
 \label{fig:convergence}
 \end{figure}
 
-Furthermore, SIGMA-QGD's standard deviation ($\sigma \approx 0.0013$--$0.0019$) is $50$--$90\times$ tighter than Adam or AdaBelief. As shown in the final energy distributions in Figure~\ref{fig:benchmark_boxplots}, adaptive baselines exhibit lower medians ($\approx 0.05$--$0.08$) but their means are inflated by $15\%$--$20\%$ of runs stalling in local minima ($\Delta E \approx 0.3$--$0.5$). SIGMA-QGD avoids trapping in 20/20 runs, with mean and median matching to three decimal places.
+Furthermore, SIGMA-QGD's standard deviation ($\sigma \approx 0.0013$--$0.0019$) is $50$--$90\times$ tighter than Adam or AdaBelief. As shown in Figure~\ref{fig:benchmark_boxplots}, SIGMA-QGD attains tight medians ($\Delta E_{\text{med}} = 0.0084$, IQR $0.0019$ at 10q; $0.0110$, IQR $0.0019$ at 12q) with $0/20$ stalled seeds above $0.2$. In contrast, adaptive baselines exhibit moderate medians at 10q ($0.0283$ AdaBelief, $0.0582$ Adam, $0.0709$ Yogi) and higher medians at 12q ($0.1216$ AdaBelief, $0.1448$ Adam, $0.1541$ Yogi), with means further inflated by $15\%$--$35\%$ of seeds trapping in higher local minima ($\Delta E > 0.2$).
 
 \begin{figure}[htbp]
 \centering
@@ -612,10 +618,10 @@ Furthermore, SIGMA-QGD's standard deviation ($\sigma \approx 0.0013$--$0.0019$) 
 \subsubsection{Performance on the XXZ Chain}
 On the non-commuting XXZ chain, SIGMA-QGD achieves the lowest mean gap at both sizes: $1.4889 \pm 0.7845$ (10q) and $1.8408 \pm 0.8336$ (12q). At 10 qubits, its advantage is statistically significant over all methods, including Diag-QNG ($1.6895$, $p_{\text{Holm}} = 0.004$), despite Diag-QNG consuming 50\% more circuits.
 
-At 12 qubits, SIGMA-QGD significantly outperforms derivative-free and stochastic methods (COBYLA, SPSA, QN-SPSA, all $p_{\text{Holm}} < 10^{-4}$) and Hess-Mag ($p_{\text{Holm}} = 0.045$). Against Adam ($0.07$), Diag-Hessian ($0.10$), AdaBelief and Yogi ($0.16$), RMSProp ($0.52$), and Diag-QNG ($0.49$), confidence intervals overlap on this frustrated surface. Crucially, the statistical tie with Diag-QNG is achieved while saving 34\% of circuit evaluations ($14{,}600$ vs.\ $22{,}000$).
+At 12 qubits, SIGMA-QGD significantly outperforms derivative-free and stochastic methods (COBYLA, SPSA, QN-SPSA, all $p_{\text{Holm}} < 10^{-4}$) and H-QNG (Diagonal) ($p_{\text{Holm}} = 0.045$). Against Adam ($0.07$), Diag-Hessian ($0.10$), AdaBelief and Yogi ($0.16$), RMSProp ($0.52$), and Diag-QNG ($0.49$), confidence intervals overlap on this frustrated surface. Crucially, the statistical tie with Diag-QNG is achieved while saving 34\% of circuit evaluations ($14{,}600$ vs.\ $22{,}000$).
 
 \subsubsection{Circuit Efficiency and Pareto Frontiers}
-Figure~\ref{fig:benchmark_efficiency} plots accuracy against total circuit evaluations. COBYLA ($200$ circuits) and SPSA ($600$) terminate rapidly but stall far from the ground state ($\Delta E > 0.5$ on TFIM, $> 3.5$ on XXZ). Diag-QNG consumes $18{,}400$--$22{,}000$ circuits, yet its TFIM error ($0.4068$) is $44\times$ worse than SIGMA-QGD due to lack of momentum. When Diag-QNG is stopped at an identical circuit budget (132 iterations), its gaps rise to $0.428$ (TFIM 10q) and $2.115$ (XXZ 12q). SIGMA-QGD establishes the high-precision Pareto front across all four regimes.
+Figure~\ref{fig:benchmark_efficiency} plots accuracy against total circuit evaluations. COBYLA ($200$ circuits) and SPSA ($600$) terminate rapidly but stall far from the ground state ($\Delta E > 0.5$ on TFIM, $> 3.5$ on XXZ). Diag-QNG consumes $18{,}400$--$22{,}000$ circuits, yet its TFIM error ($0.4068$) is $44\times$ worse than SIGMA-QGD due to lack of momentum. When Diag-QNG is stopped at an identical circuit budget (132 iterations), its cumulative-best gaps remain $0.446$ (TFIM 10q), $0.482$ (TFIM 12q), $1.843$ (XXZ 10q), and $2.079$ (XXZ 12q). SIGMA-QGD establishes the high-precision Pareto front across all four regimes.
 
 \begin{figure}[htbp]
 \centering
@@ -643,7 +649,7 @@ We ablated individual components across 15 seeds (200 steps): disabling the prec
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
 & $\Delta E$ & Ratio ($p_{\text{Holm}}$) & $\Delta E$ & Ratio ($p_{\text{Holm}}$) & $\Delta E$ & Ratio ($p_{\text{Holm}}$) & $\Delta E$ & Ratio ($p_{\text{Holm}}$) \\
 \midrule
-\textbf{Full SIGMA-QGD v9.0} & 0.0095 $\pm$ 0.0021 & $1.00\times$ & 0.0111 $\pm$ 0.0014 & $1.00\times$ & 1.3575 $\pm$ 0.6476 & $1.00\times$ & 1.6880 $\pm$ 0.7614 & $1.00\times$ \\
+\textbf{Full SIGMA-QGD} & 0.0095 $\pm$ 0.0021 & $1.00\times$ & 0.0111 $\pm$ 0.0014 & $1.00\times$ & 1.3575 $\pm$ 0.6476 & $1.00\times$ & 1.6880 $\pm$ 0.7614 & $1.00\times$ \\
 No Preconditioner ($\mathbf{F}=\mathbf{I}$) & 0.4562 $\pm$ 0.0292 & $48.25\times$ ($< 10^{-3}$) & 0.5669 $\pm$ 0.0186 & $50.92\times$ ($< 10^{-3}$) & 1.5493 $\pm$ 0.6635 & $1.14\times$ ($0.008$) & 2.0349 $\pm$ 0.7031 & $1.21\times$ ($0.021$) \\
 No Momentum ($\beta=0$) & 0.4202 $\pm$ 0.0820 & $44.44\times$ ($< 10^{-3}$) & 0.5544 $\pm$ 0.0604 & $49.80\times$ ($< 10^{-3}$) & 1.9141 $\pm$ 0.6795 & $1.41\times$ ($0.124$) & 1.9703 $\pm$ 0.5001 & $1.17\times$ ($0.506$) \\
 No Clipping ($c_{\text{clip}}=\infty$) & 0.0094 $\pm$ 0.0021 & $0.99\times$ ($0.606$) & 0.0112 $\pm$ 0.0015 & $1.01\times$ ($0.635$) & 1.3574 $\pm$ 0.6476 & $1.00\times$ ($0.635$) & 1.6880 $\pm$ 0.7614 & $1.00\times$ (n.s.) \\
@@ -728,7 +734,7 @@ Scaling from $n=10$ to $n=12$ quadruples the Hilbert space dimension ($2^{10} \t
 \cmidrule(lr){2-4} \cmidrule(lr){5-7}
 & \textbf{10q} & \textbf{12q} & \textbf{Ratio} & \textbf{10q} & \textbf{12q} & \textbf{Ratio} \\
 \midrule
-\textbf{SIGMA-QGD v9.0} & $\mathbf{0.0092 \pm 0.0019}$ & $\mathbf{0.0112 \pm 0.0013}$ & $\mathbf{1.22\times}$ & $\mathbf{1.4889 \pm 0.7845}$ & $\mathbf{1.8408 \pm 0.8336}$ & $\mathbf{1.24\times}$ \\
+\textbf{SIGMA-QGD} & $\mathbf{0.0092 \pm 0.0019}$ & $\mathbf{0.0112 \pm 0.0013}$ & $\mathbf{1.22\times}$ & $\mathbf{1.4889 \pm 0.7845}$ & $\mathbf{1.8408 \pm 0.8336}$ & $\mathbf{1.24\times}$ \\
 Adam & $0.1074 \pm 0.1128$ & $0.1700 \pm 0.1016$ & $1.58\times$ & $2.0897 \pm 0.9620$ & $2.1438 \pm 0.8288$ & $1.03\times$ \\
 AdaBelief & $0.0907 \pm 0.1168$ & $0.1421 \pm 0.0959$ & $1.57\times$ & $2.0853 \pm 0.9609$ & $2.0653 \pm 0.7821$ & $0.99\times$ \\
 Diag-Hessian & $0.4384 \pm 0.0043$ & $0.5609 \pm 0.0075$ & $1.28\times$ & $2.1888 \pm 0.9059$ & $2.7090 \pm 0.9432$ & $1.24\times$ \\
@@ -747,10 +753,10 @@ On TFIM, SIGMA-QGD's gap increases by only $1.22\times$ despite the $4\times$ la
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Temporal accumulation versus instantaneous second derivatives.}
-Why does SIGMA-QGD outperform same-budget exact Hessian baselines (Hess-Mag and Diag-Hessian)? Both methods compute exact $H_{ii}(\boldsymbol{\theta}_t)$ via Eq.~\eqref{eq:exact_hessian}. However, on periodic landscapes, instantaneous second derivatives change rapidly and cross zero. Near inflection points ($H_{ii} \approx 0$), the raw inverse $(|H_{ii}| + \lambda_{\text{reg}})^{-1}$ hits its ceiling $\lambda_{\text{reg}}^{-1} = 200$. Adding momentum does not resolve this: multiplying a 200-fold multiplier by momentum $\hat{\mathbf{m}}_t$ still launches an erratic step that expels parameters from the basin.
+\paragraph{Temporal accumulation versus instantaneous preconditioning.}
+Why does SIGMA-QGD outperform same-budget curvature baselines Diag-Hessian and H-QNG (Diagonal)? Diag-Hessian computes exact $H_{ii}(\boldsymbol{\theta}_t)$ via Eq.~\eqref{eq:exact_hessian} with Levenberg--Marquardt safeguarding ($\max(H_{ii}, 0) + \lambda_{\text{reg}}$); across non-convex concave or inflection regions ($H_{ii} \le 0$), its denominator collapses to $\lambda_{\text{reg}} = 0.005$, amplifying raw steps by $\lambda_{\text{reg}}^{-1} = 200$. Similarly, H-QNG (Diagonal) \cite{shi2025hamiltonian} preconditions by $T_{ii} = g_i^2/(2\|\mathbf{a}\|_2 + \lambda_{\text{reg}})$, collapsing to $\lambda_{\text{reg}}^{-1}$ whenever gradients flatten on plateaus and requiring small step sizes ($\eta^* = 0.001$) to remain stable. Neither baseline accumulates trajectory history to stabilize scaling across flat terrain.
 
-SIGMA-QGD behaves differently because it preconditions with temporal variance $\hat{\sigma}_i^2(t)$. Because the sum of squared deviations $\sum_{\tau=1}^t (g_{c,\tau,i} - M_{t,i})^2$ accumulates along the trajectory, it does not drop to zero at isolated inflection points. When momentum is removed ($\beta = 0$), SIGMA-QGD's error on TFIM rises to $\Delta E \approx 0.4202$ (10q) and $0.5544$ (12q), matching Diag-Hessian ($0.4384, 0.5609$) and Hess-Mag ($0.4431, 0.5497$). This confirms that temporal trajectory smoothing is the critical mechanism stabilizing preconditioning on quantum landscapes.
+SIGMA-QGD behaves differently because it preconditions with temporal variance $\hat{\sigma}_i^2(t)$. Because the sum of squared deviations $\sum_{\tau=1}^t (g_{c,\tau,i} - M_{t,i})^2$ accumulates along the trajectory, it does not drop to zero at isolated inflection points or momentary plateaus. When momentum is removed ($\beta = 0$), SIGMA-QGD's error on TFIM rises to $\Delta E \approx 0.4202$ (10q) and $0.5544$ (12q), matching Diag-Hessian ($0.4384, 0.5609$) and H-QNG (Diagonal) ($0.4431, 0.5497$). Thus, combining momentum with accumulated trajectory variance stabilizes preconditioning across non-convex VQE valleys.
 
 \paragraph{Ansatz expressivity limits on XXZ.}
 On the Heisenberg XXZ chain, adaptive first-order baselines and diagonal QNG reach similar final gaps ($\Delta E \approx 1.5$--$1.8$). The gapless, highly entangled XXZ ground state cannot be represented accurately by a shallow $r=3$ $RY$--CNOT circuit. The residual gap reflects the representational bound of the circuit family itself, rather than premature optimization failure. Furthermore, non-commuting exchange terms ($X_i X_{i+1} + Y_i Y_{i+1}$) create dense off-diagonal curvature, establishing a natural limit for all diagonal curvature methods.
@@ -886,7 +892,7 @@ C.~Shi and H.~Wang,
 \bibitem{halla2025stein}
 M.~Halla,
 \newblock ``Estimation of quantum Fisher information via Stein's identity in variational quantum algorithms,''
-\newblock \emph{arXiv:2502.17231}, 2025. \url{https://arxiv.org/abs/2502.17231}
+\newblock \emph{Quantum}, vol.~9, p.~1798, 2025. \url{https://doi.org/10.22331/q-2025-07-21-1798}
 
 \bibitem{gacon2021simultaneous}
 J.~Gacon, C.~Zoufal, G.~Carleo, and S.~Woerner,
@@ -894,7 +900,7 @@ J.~Gacon, C.~Zoufal, G.~Carleo, and S.~Woerner,
 \newblock \emph{Quantum}, vol.~5, p.~567, 2021. \url{https://doi.org/10.22331/q-2021-10-21-567}
 
 \bibitem{qnspsa_psr_2024}
-D.-T.~Le, V.-L.~Nguyen, H.~C.~Nguyen, Q.-H.~Nguyen, and V.-D.~Nguyen,
+D.-T.~Le, V.-L.~Nguyen, C.-H.~Nguyen, Q.-H.~Nguyen, and V.-D.~Nguyen,
 \newblock ``Variational quantum eigensolver: A comparative analysis of classical and quantum optimizer methods,''
 \newblock \emph{arXiv:2412.19176}, 2024. \url{https://arxiv.org/abs/2412.19176}
 

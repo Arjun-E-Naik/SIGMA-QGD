@@ -199,7 +199,7 @@ def update_regime_csvs(q_str: str, new_results: list, base_dir: str = "sigma_dat
                     b_writer.writerows(bench_rows)
                 print(f"  Updated: {bench_csv_path}")
 
-    # 3. Update significance tests for QN-SPSA vs SIGMA-QGD
+    # 3. Update significance tests for QN-SPSA vs SIGMA-QGD and recompute Holm across baselines
     sig_path = os.path.join(dir_path, f"significance_tests_benchmark_both_{q_str}.csv")
     if os.path.exists(sig_path):
         sig_rows = []
@@ -209,7 +209,6 @@ def update_regime_csvs(q_str: str, new_results: list, base_dir: str = "sigma_dat
             for srow in s_reader:
                 h_target = srow["ham"]
                 if srow["baseline"] == "QN-SPSA":
-                    # Recompute Wilcoxon signed-rank vs SIGMA-QGD
                     sigma_gaps = [
                         float(r["gap"]) for r in filtered_rows
                         if r["method"] == "SIGMA-QGD v9.0" and r["ham"] == h_target
@@ -226,10 +225,20 @@ def update_regime_csvs(q_str: str, new_results: list, base_dir: str = "sigma_dat
                             stat, p_val = 0.0, 1.0
                         srow["statistic"] = str(round(float(stat), 1))
                         srow["p_value"] = f"{p_val:.2e}"
-                        srow["p_value_holm"] = f"{p_val:.2e}"
                         srow["mean_diff"] = str(round(float(np.mean(diffs)), 6))
                         srow["direction"] = "SIGMA better" if np.mean(diffs) < 0 else "QN-SPSA better"
                 sig_rows.append(srow)
+
+        # Recompute Holm-Bonferroni correction within each Hamiltonian group
+        for h_target in {r["ham"] for r in sig_rows}:
+            idx_p = [(i, float(r["p_value"])) for i, r in enumerate(sig_rows) if r["ham"] == h_target]
+            idx_p.sort(key=lambda x: x[1])
+            m = len(idx_p)
+            running_max = 0.0
+            for rank, (idx, p_val) in enumerate(idx_p):
+                adj = min(1.0, p_val * (m - rank))
+                running_max = max(running_max, adj)
+                sig_rows[idx]["p_value_holm"] = f"{running_max:.2e}"
 
         with open(sig_path, "w", newline="", encoding="utf-8") as f:
             s_writer = csv.DictWriter(f, fieldnames=s_fields)

@@ -223,17 +223,17 @@ def generate_consolidated_boxplots(summary_data, out_dirs=None):
             # Clean label for tick
             lbl = m.replace("SIGMA-QGD v9.0", "SIGMA-QGD").replace(" (Shi&Wang)", "")
             if "H-QNG" in m:
-                lbl = "Hess-Mag"
+                lbl = "H-QNG"
             tick_labels.append(lbl)
 
         # Plot boxplots
         bp = ax.boxplot(
             box_data,
             patch_artist=True,
+            showfliers=False,
             medianprops=dict(color="black", linewidth=1.8),
             whiskerprops=dict(color="#444444", linewidth=1.2),
             capprops=dict(color="#444444", linewidth=1.2),
-            flierprops=dict(marker="o", markersize=4, alpha=0.5),
             widths=0.65,
         )
 
@@ -324,7 +324,7 @@ def generate_consolidated_efficiency(summary_data, out_dirs=None):
             edgecolor = "black"
             lw = 2.0 if is_sigma else 1.0
 
-            lbl_efficiency = "Hess-Mag" if "H-QNG" in m else m
+            lbl_efficiency = "H-QNG" if "H-QNG" in m else ("SIGMA-QGD" if "SIGMA" in m else m)
             ax.scatter(
                 c_mean, g_mean,
                 color=c, s=size, marker=marker, zorder=zorder,
@@ -334,11 +334,13 @@ def generate_consolidated_efficiency(summary_data, out_dirs=None):
 
             # Annotation for key methods
             if is_sigma:
+                xytext_pos = (c_mean * 0.42, g_mean * 1.45) if "tfim" in r_id else (c_mean * 0.36, g_mean * 0.52)
                 ax.annotate(
                     f"SIGMA-QGD\n({g_mean:.3f})",
                     xy=(c_mean, g_mean),
-                    xytext=(c_mean * 1.05, g_mean * 1.3 if "tfim" in r_id else g_mean * 0.75),
+                    xytext=xytext_pos,
                     fontweight="bold", fontsize=8.5, color="#007A65",
+                    bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="#007A65", alpha=0.9),
                     arrowprops=dict(arrowstyle="->", color="#007A65", lw=1.2)
                 )
 
@@ -434,6 +436,14 @@ def generate_consolidated_tables(summary_data, out_dirs=None):
         except:
             return str(p_val)
 
+    def fmt_lrs(entries):
+        uniq = []
+        for e in entries:
+            v = str(e.get("lr", "N/A")).strip()
+            if v and v != "N/A" and v not in uniq:
+                uniq.append(v)
+        return " / ".join(uniq) if uniq else "---"
+
     for m in BENCHMARK_METHODS:
         t10 = summary_data["tfim_10q"]["methods"].get(m, {})
         t12 = summary_data["tfim_12q"]["methods"].get(m, {})
@@ -441,10 +451,9 @@ def generate_consolidated_tables(summary_data, out_dirs=None):
         x12 = summary_data["xxz_12q"]["methods"].get(m, {})
 
         is_sigma = "SIGMA" in m
-        name_str = rf"\textbf{{{m}}}" if is_sigma else m
-        lr_str = t10.get("lr", "N/A")
-        if lr_str == "N/A":
-            lr_str = "---"
+        disp_m = "SIGMA-QGD" if is_sigma else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
+        name_str = rf"\textbf{{{disp_m}}}" if is_sigma else disp_m
+        lr_str = fmt_lrs([t10, t12, x10, x12])
 
         t10_gap = f"{t10.get('gap_mean', 0.0):.4f} $\\pm$ {t10.get('gap_std', 0.0):.4f}"
         t12_gap = f"{t12.get('gap_mean', 0.0):.4f} $\\pm$ {t12.get('gap_std', 0.0):.4f}"
@@ -500,8 +509,9 @@ def generate_consolidated_tables(summary_data, out_dirs=None):
         x10 = summary_data["xxz_10q"]["methods"].get(m, {})
         x12 = summary_data["xxz_12q"]["methods"].get(m, {})
         is_sigma = "SIGMA" in m
-        name_str = f"**{m}**" if is_sigma else m
-        lr_str = t10.get("lr", "---")
+        disp_m = "SIGMA-QGD" if is_sigma else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
+        name_str = f"**{disp_m}**" if is_sigma else disp_m
+        lr_str = fmt_lrs([t10, t12, x10, x12])
         t10_gap = f"{t10.get('gap_mean', 0.0):.4f} ± {t10.get('gap_std', 0.0):.4f}"
         t12_gap = f"{t12.get('gap_mean', 0.0):.4f} ± {t12.get('gap_std', 0.0):.4f}"
         x10_gap = f"{x10.get('gap_mean', 0.0):.4f} ± {x10.get('gap_std', 0.0):.4f}"

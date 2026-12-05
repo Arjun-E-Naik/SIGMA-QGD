@@ -18,7 +18,6 @@ OPTIMIZER_REGISTRY = {
     "RMSProp": RMSProp(),
     "Yogi": Yogi(),
     "H-QNG (Shi&Wang)": HamiltonianQNG(),
-    "Hess-Mag": HamiltonianQNG(),
     "H-QNG": HamiltonianQNG(),
     "Diag-Hessian": DiagHessian(),
     "Diag-QNG": DiagQNG(),

@@ -88,7 +88,7 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
     
     config_labels_clean = {
         "Full v9.0": "Full SIGMA-QGD (Default)",
-        "No preconditioner": "No Preconditioner ($F=1$)",
+        "No preconditioner": r"No Preconditioner ($\mathbf{F}=\mathbf{I}$)",
         "No momentum": "No Momentum ($\\beta=0$)",
         "No clipping": "No Clipping ($c_{\\rm clip}=\\infty$)",
         "With drift correct.": "With Drift Correction",
@@ -132,7 +132,7 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
         
         # Add ratio annotations
         max_x = max([m + s for m, s in zip(means, stds)])
-        x_limit = max_x * 1.28
+        x_limit = max_x * 1.40
         ax.set_xlim(0, x_limit)
         
         for i, (m, s, r, c) in enumerate(zip(means, stds, ratios, c_list)):
@@ -193,7 +193,7 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
     
     # Rows: Full, No precond, No momentum, No clipping, With drift correct
     ordered_cfgs = [
-        ("Full v9.0", "\\textbf{Full SIGMA-QGD v9.0}"),
+        ("Full v9.0", "\\textbf{Full SIGMA-QGD}"),
         ("No preconditioner", "No Preconditioner ($\\mathbf{F}=\\mathbf{I}$)"),
         ("No momentum", "No Momentum ($\\beta=0$)"),
         ("No clipping", "No Clipping ($c_{\\text{clip}}=\\infty$)"),

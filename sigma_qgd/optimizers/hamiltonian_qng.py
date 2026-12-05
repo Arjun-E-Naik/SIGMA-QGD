@@ -60,10 +60,13 @@ class HamiltonianQNG(BaseOptimizer):
         gh = []
         ch = []
         t0 = time.time()
-        rep = self._create_progress_reporter(cost_fn, max_steps, kwargs, default_desc="Hess-Mag")
+        rep = self._create_progress_reporter(cost_fn, max_steps, kwargs, default_desc="H-QNG (Shi&Wang)")
 
         for t in range(1, max_steps + 1):
             cost, g = cost_fn.cost_and_gradient(theta)
+            if cost < best_e:
+                best_e = cost
+                best_theta = theta.copy()
 
             T_diag = (g ** 2) / scale
             d = g / (T_diag + lambda_reg)
@@ -74,17 +77,13 @@ class HamiltonianQNG(BaseOptimizer):
             gh.append(gnorm)
             ch.append(2 * p + 1)
 
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
-
             rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
             if gnorm < 1e-6:
                 break
 
         rep.finish(final_energy=best_e, final_theta=best_theta, circuits=cost_fn.n_calls, steps=len(eh))
         result = Result(
-            "Hess-Mag",
+            "H-QNG (Shi&Wang)",
             best_e,
             eh,
             gh,
