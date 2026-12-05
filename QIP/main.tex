@@ -386,7 +386,7 @@ To avoid early variance noise, preconditioning activates after a warmup window:
 t_{\text{warm}} = \min(3p, \max(10, \lfloor T / 5 \rfloor)).
 \label{eq:warmup}
 \end{equation}
-Statistically, for sample size $t$, the relative standard error of the sample variance scales as $\sqrt{2/(t-1)}$; enforcing $t_{\text{warm}} \ge 10\text{--}40$ ensures this estimator error drops below $25\%\text{--}45\%$ before preconditioning engages. Empirical tests confirm that final energy gaps are insensitive to warmup lengths across $t_{\text{warm}} \in [10, 50]$.
+Statistically, for sample size $t$, the relative standard error of the sample variance scales as $\sqrt{2/(t-1)}$; enforcing $t_{\text{warm}} \ge 10\text{--}40$ keeps this estimator relative standard error below $0.45$ before preconditioning engages. Empirical tests confirm that final energy gaps are insensitive to warmup lengths across $t_{\text{warm}} \in [10, 50]$.
 
 For $t < t_{\text{warm}}$, the update is standard momentum descent ($\mathbf{d}_t = \hat{\mathbf{m}}_t$). Tracking unshifted energy $E_t$ adds 1 circuit per step for best-iterate selection, giving the benchmark budget of $2p+1$. When only updates are needed, $E_t$ can be omitted to execute in strictly $2p$ circuits per step.
 
@@ -480,7 +480,7 @@ XXZ  & 12 qubits ($p=36$) & 7,164 & 0.2938 $\pm$ 0.0914 & $6.1 \times 10^{-5}$ &
 
 On TFIM, the log-space correlation is moderate and increases with system size ($r = 0.567 \to 0.626$). On XXZ, the correlation remains positive and statistically significant, though weaker ($r \approx 0.30$; $\rho \approx 0.11$). This discrepancy directly reflects the underlying operator structure of the target Hamiltonian. In TFIM, nearest-neighbor $Z_i Z_{i+1}$ terms commute and the transverse field dominates along coordinate axes, keeping off-diagonal Hessian couplings modest ($\delta \sqrt{p} \ll |H_{ii}|$, matching Assumption~\ref{ass:diag_dominance}). In XXZ, non-commuting exchange terms generate strong off-diagonal coupling that cannot be captured by diagonal projections alone, consistent with Hessian scaling analyses in variational algorithms \cite{hessian_resolvability_2026}. Log space is used because variances and curvatures span four orders of magnitude ($10^{-4}$ to $10^0$). 
 
-Quantitatively, under Lemma~\ref{lem:secant}, the unexplained log-variance fraction $1 - r^2$ serves as a direct empirical diagnostic of Assumption~\ref{ass:diag_dominance}: on commuting TFIM, diagonal curvature accounts for $r^2 \in [32.1\%, 39.1\%]$ of total trajectory gradient variance, whereas on frustrated XXZ, non-commuting exchange couplings ($H_{ij}, i \ne j$) account for $1 - r^2 \approx 90.0\%\text{--}91.4\%$ of gradient variance, quantifying the exact regime where $\delta\sqrt{p} \ll |H_{ii}|$ relaxes. Even when explaining only $\sim 10\%$ of total variance on XXZ, however, the proxy preserves positive rank correlation ($\rho \approx 0.11, p \le 0.01$) and prevents erratic steps along high-variance coordinates.
+Quantitatively, under Lemma~\ref{lem:secant}, the coefficient of determination $r^2$ serves as a direct empirical diagnostic of Assumption~\ref{ass:diag_dominance}: on commuting TFIM, diagonal curvature explains $r^2 \in [0.32, 0.39]$ of total log-variance, whereas on frustrated XXZ, non-commuting exchange couplings ($H_{ij}, i \ne j$) leave residual variance dominant ($r^2 \approx 0.09\text{--}0.10$), marking the regime where $\delta\sqrt{p} \ll |H_{ii}|$ relaxes. Even in this coupled regime, the proxy preserves positive rank correlation ($\rho \approx 0.11, p \le 0.01$) and prevents erratic steps along high-variance coordinates.
 
 \FloatBarrier
 
@@ -565,7 +565,7 @@ All 11 optimizers were executed across 200 iterations over $N=20$ independent se
 \begin{table}[htbp]
 \centering
 \small
-\caption{Comprehensive benchmark of SIGMA-QGD against 10 baselines ($N=20$ seeds, 200 iterations). Mean gap $\Delta E \pm \sigma$, circuits per run (10q / 12q), and Holm-adjusted Wilcoxon $p$-values against SIGMA-QGD. ``Superior all'': $p_{\text{Holm}} < 0.05$ across all four regimes. ``Superior (3/4)'': significant on TFIM 10q, TFIM 12q, and XXZ 10q ($p_{\text{Holm}} \le 0.006$), with parity or statistical ties on XXZ 12q. Diag-QNG is shown at its full 200-step budget ($+50\%$ circuits); at a matched circuit budget (132 steps), its cumulative-best gaps are $0.446$, $0.482$, $1.843$, and $2.079$.}
+\caption{Comprehensive benchmark of SIGMA-QGD against 10 baselines ($N=20$ seeds, 200 iterations). Mean gap $\Delta E \pm \sigma$, circuits per run (10q / 12q), and Holm-adjusted Wilcoxon $p$-values against SIGMA-QGD. ``Superior all'': $p_{\text{Holm}} < 0.05$ across all four regimes. ``Superior (3/4)'': significant on TFIM 10q, TFIM 12q, and XXZ 10q ($p_{\text{Holm}} \le 0.006$), with parity or statistical ties on XXZ 12q. Diag-QNG is shown at its full 200-step budget ($18{,}400$ / $22{,}000$ circuits vs.\ $12{,}200$ / $14{,}600$ for $2p+1$ methods); at a matched circuit budget (132 steps), its cumulative-best gaps are $0.446$, $0.482$, $1.843$, and $2.079$.}
 \label{tab:main_benchmark_consolidated}
 \label{tab:benchmark_10q}
 \label{tab:benchmark_12q}
@@ -595,7 +595,7 @@ Diag-Hessian & 0.1 & 0.4384 $\pm$ 0.0043 & $< 10^{-4}$ & 0.5609 $\pm$ 0.0075 & $
 \end{table}
 
 \subsubsection{Performance on the Commuting TFIM Chain}
-On TFIM, SIGMA-QGD achieves an order-of-magnitude accuracy lead over all 10 baselines. At 10 qubits, it reaches $\Delta E = 0.0092 \pm 0.0019$, whereas adaptive baselines AdaBelief ($0.0907$), Adam ($0.1074$), and Yogi ($0.1111$) produce errors $10$--$12\times$ higher. At 12 qubits, SIGMA-QGD scales to $\Delta E = 0.0112 \pm 0.0013$, while competitors degrade to $0.1421$--$0.1861$ ($13$--$17\times$). All TFIM comparisons are statistically superior ($p_{\text{Holm}} < 10^{-4}$). Optimization convergence trajectories across iterations are shown in Figure~\ref{fig:benchmark_convergence}. Note the characteristic transient spike at step $t_{\text{warm}} = 40$ on TFIM: activating trajectory-variance preconditioning boosts low-variance coordinates up to $\lambda_{\text{reg}}^{-1} = 200\times$, transiently kicking iterates out of the warm-up local plateau near $E \approx -10.15$ into the deeper valley reaching $E \approx -10.63$.
+On TFIM, SIGMA-QGD achieves substantially lower final errors than all 10 baselines. At 10 qubits, it reaches $\Delta E = 0.0092 \pm 0.0019$, compared with $0.0907$ (AdaBelief), $0.1074$ (Adam), and $0.1111$ (Yogi). At 12 qubits, SIGMA-QGD attains $\Delta E = 0.0112 \pm 0.0013$, whereas the closest adaptive baselines remain between $0.1421$ and $0.1861$. All TFIM comparisons are statistically superior ($p_{\text{Holm}} < 10^{-4}$). Optimization convergence trajectories across iterations are shown in Figure~\ref{fig:benchmark_convergence}. Note the characteristic transient spike at step $t_{\text{warm}} = 40$ on TFIM: activating trajectory-variance preconditioning boosts low-variance coordinates by up to $\lambda_{\text{reg}}^{-1} = 200$, transiently kicking iterates out of the warm-up local plateau near $E \approx -10.15$ into the deeper valley reaching $E \approx -10.63$.
 
 \begin{figure}[htbp]
 \centering
@@ -605,7 +605,7 @@ On TFIM, SIGMA-QGD achieves an order-of-magnitude accuracy lead over all 10 base
 \label{fig:convergence}
 \end{figure}
 
-Furthermore, SIGMA-QGD's standard deviation ($\sigma \approx 0.0013$--$0.0019$) is $50$--$90\times$ tighter than Adam or AdaBelief. As shown in Figure~\ref{fig:benchmark_boxplots}, SIGMA-QGD attains tight medians ($\Delta E_{\text{med}} = 0.0084$, IQR $0.0019$ at 10q; $0.0110$, IQR $0.0019$ at 12q) with $0/20$ stalled seeds above $0.2$. In contrast, adaptive baselines exhibit moderate medians at 10q ($0.0283$ AdaBelief, $0.0582$ Adam, $0.0709$ Yogi) and higher medians at 12q ($0.1216$ AdaBelief, $0.1448$ Adam, $0.1541$ Yogi), with means further inflated by $15\%$--$35\%$ of seeds trapping in higher local minima ($\Delta E > 0.2$).
+Furthermore, SIGMA-QGD maintains low run-to-run dispersion ($\sigma \in [0.0013, 0.0019]$), compared with $\sigma \approx 0.096$--$0.117$ for Adam, AdaBelief, and Yogi. As shown in Figure~\ref{fig:benchmark_boxplots}, SIGMA-QGD attains tight medians ($\Delta E_{\text{med}} = 0.0084$, IQR $0.0019$ at 10q; $0.0110$, IQR $0.0019$ at 12q) with $0/20$ stalled seeds above $0.2$. In contrast, adaptive baselines exhibit higher medians ($0.0283$ AdaBelief, $0.0582$ Adam, $0.0709$ Yogi at 10q; $0.1216$, $0.1448$, $0.1541$ at 12q), with means elevated by stalled runs in suboptimal local minima ($\Delta E > 0.2$ in $3$--$4$ of $20$ runs at 10q and $4$--$7$ of $20$ runs at 12q).
 
 \begin{figure}[htbp]
 \centering
@@ -616,12 +616,12 @@ Furthermore, SIGMA-QGD's standard deviation ($\sigma \approx 0.0013$--$0.0019$) 
 \end{figure}
 
 \subsubsection{Performance on the XXZ Chain}
-On the non-commuting XXZ chain, SIGMA-QGD achieves the lowest mean gap at both sizes: $1.4889 \pm 0.7845$ (10q) and $1.8408 \pm 0.8336$ (12q). At 10 qubits, its advantage is statistically significant over all methods, including Diag-QNG ($1.6895$, $p_{\text{Holm}} = 0.004$), despite Diag-QNG consuming 50\% more circuits.
+On the non-commuting XXZ chain, SIGMA-QGD achieves the lowest mean gap at both sizes: $1.4889 \pm 0.7845$ (10q) and $1.8408 \pm 0.8336$ (12q). At 10 qubits, its advantage is statistically significant over all methods, including Diag-QNG ($1.6895$, $p_{\text{Holm}} = 0.004$), despite Diag-QNG executing $18{,}400$ circuits per run against SIGMA-QGD's $12{,}200$.
 
-At 12 qubits, SIGMA-QGD significantly outperforms derivative-free and stochastic methods (COBYLA, SPSA, QN-SPSA, all $p_{\text{Holm}} < 10^{-4}$) and H-QNG (Diagonal) ($p_{\text{Holm}} = 0.045$). Against Adam ($0.07$), Diag-Hessian ($0.10$), AdaBelief and Yogi ($0.16$), RMSProp ($0.52$), and Diag-QNG ($0.49$), confidence intervals overlap on this frustrated surface. Crucially, the statistical tie with Diag-QNG is achieved while saving 34\% of circuit evaluations ($14{,}600$ vs.\ $22{,}000$).
+At 12 qubits, SIGMA-QGD significantly outperforms derivative-free and stochastic methods (COBYLA, SPSA, QN-SPSA, all $p_{\text{Holm}} < 10^{-4}$) and H-QNG (Diagonal) ($p_{\text{Holm}} = 0.045$). Against Adam ($0.07$), Diag-Hessian ($0.10$), AdaBelief and Yogi ($0.16$), RMSProp ($0.52$), and Diag-QNG ($0.49$), confidence intervals overlap on this frustrated surface. Crucially, the statistical tie with Diag-QNG is achieved while requiring fewer circuit evaluations ($14{,}600$ vs.\ $22{,}000$).
 
 \subsubsection{Circuit Efficiency and Pareto Frontiers}
-Figure~\ref{fig:benchmark_efficiency} plots accuracy against total circuit evaluations. COBYLA ($200$ circuits) and SPSA ($600$) terminate rapidly but stall far from the ground state ($\Delta E > 0.5$ on TFIM, $> 3.5$ on XXZ). Diag-QNG consumes $18{,}400$--$22{,}000$ circuits, yet its TFIM error ($0.4068$) is $44\times$ worse than SIGMA-QGD due to lack of momentum. When Diag-QNG is stopped at an identical circuit budget (132 iterations), its cumulative-best gaps remain $0.446$ (TFIM 10q), $0.482$ (TFIM 12q), $1.843$ (XXZ 10q), and $2.079$ (XXZ 12q). SIGMA-QGD establishes the high-precision Pareto front across all four regimes.
+Figure~\ref{fig:benchmark_efficiency} plots accuracy against total circuit evaluations. COBYLA ($200$ circuits) and SPSA ($600$) terminate rapidly but stall far from the ground state ($\Delta E > 0.5$ on TFIM, $> 3.5$ on XXZ). Diag-QNG consumes $18{,}400$--$22{,}000$ circuits, yet stalls at a higher TFIM error ($0.4068$ at 10q, $0.4172$ at 12q) due to the lack of momentum. When Diag-QNG is stopped at an identical circuit budget (132 iterations), its cumulative-best gaps remain $0.446$ (TFIM 10q), $0.482$ (TFIM 12q), $1.843$ (XXZ 10q), and $2.079$ (XXZ 12q). SIGMA-QGD establishes the high-precision Pareto front across all four regimes.
 
 \begin{figure}[htbp]
 \centering
@@ -666,7 +666,7 @@ With Drift Correction & 0.0090 $\pm$ 0.0019 & $0.95\times$ ($0.606$) & 0.0109 $\
 \label{fig:ablation_consolidated}
 \end{figure}
 
-On TFIM, removing the preconditioner degrades accuracy by $48$--$51\times$, while removing momentum degrades it by $44$--$50\times$ ($p_{\text{Holm}} < 10^{-3}$ in both cases). On XXZ, the preconditioner remains necessary ($1.14\times$ and $1.21\times$ degradation, $p < 0.05$). Gradient clipping never triggers in normal descent (ratios $0.99$--$1.01$), serving purely as an inactive fail-safe. Velocity drift correction alters gaps by $<5\%$ with no statistical significance ($p \ge 0.188$), confirming that full-history Welford variance stably anchors curvature without explicit detrending.
+On TFIM, removing either the preconditioner ($\Delta E = 0.4562$ at 10q, $0.5669$ at 12q) or momentum ($\Delta E = 0.4202$ at 10q, $0.5544$ at 12q) severely degrades convergence compared with the full pipeline ($0.0095$ and $0.0111$; $p_{\text{Holm}} < 10^{-3}$ in both cases). On XXZ, removing the preconditioner also increases the energy gap significantly ($1.5493$ vs.\ $1.3575$ at 10q, $2.0349$ vs.\ $1.6880$ at 12q; $p_{\text{Holm}} \le 0.021$). Omitting gradient clipping leaves the final gaps virtually unchanged, confirming its role purely as an inactive safeguard. Explicit velocity drift correction shows no statistically significant effect ($p_{\text{Holm}} \ge 0.188$), indicating that full-history Welford variance stably anchors curvature without detrending.
 
 Replacing full-history Welford accumulation with a short sliding window ($w \in [10, 30]$) or exponential moving variance (EMA) degrades late-stage stability on TFIM (as local variance vanishes on plateaus and spikes step sizes toward $\lambda_{\text{reg}}^{-1}$) while offering no accuracy gain on XXZ, since temporal forgetting cannot remove instantaneous off-diagonal Pauli couplings ($H_{ij}$). On physical hardware subject to slow, non-stationary calibration drift, however, an exponentially weighted Welford accumulator with slow forgetting factor ($\gamma \in [0.99, 0.999]$) or median absolute deviation (MAD) can be substituted to track shifting noise floors.
 
@@ -746,7 +746,7 @@ SPSA & $0.5300 \pm 0.0269$ & $0.7259 \pm 0.0496$ & $1.37\times$ & $7.0031 \pm 2.
 }
 \end{table}
 
-On TFIM, SIGMA-QGD's gap increases by only $1.22\times$ despite the $4\times$ larger state space, whereas Adam and AdaBelief degrade by $1.58\times$ and remain $12\times$ worse in final error. On XXZ, the degradation ratio is $1.24\times$, matching baseline rates on that frustrated landscape.
+On TFIM, SIGMA-QGD limits the gap increase from $n=10$ to $n=12$ to $0.0020$ ($0.0092 \to 0.0112$) despite the fourfold Hilbert-space expansion ($2^{10} \to 2^{12}$), whereas Adam ($0.1074 \to 0.1700$) and AdaBelief ($0.0907 \to 0.1421$) exhibit steeper absolute growth. On XXZ, all diagonal methods scale comparably across the frustrated landscape ($1.4889 \to 1.8408$ for SIGMA-QGD; $1.6895 \to 1.9602$ for Diag-QNG).
 
 \FloatBarrier
 
