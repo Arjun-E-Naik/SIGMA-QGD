@@ -1,0 +1,8 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+SIGMA-QGD v9.0,0.1,0.262258,0.213434,"H4 (STO-3G, 8q)",8,15
+Adam,0.05,0.494217,0.359321,"H4 (STO-3G, 8q)",8,15
+AdaBelief,0.1,0.410113,0.310984,"H4 (STO-3G, 8q)",8,15
+RMSProp,0.1,0.348406,0.176757,"H4 (STO-3G, 8q)",8,15
+Yogi,0.1,0.471497,0.305587,"H4 (STO-3G, 8q)",8,15
+Diag-Hessian,0.1,0.342986,0.141406,"H4 (STO-3G, 8q)",8,15
+Diag-QNG,0.1,0.587303,0.245554,"H4 (STO-3G, 8q)",8,15

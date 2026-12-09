@@ -1,8 +1,8 @@
-# Consolidated Hessian Correlation Validation
+# Consolidated Theoretical Diagnostics Summary (Experiments B, C, D)
 
-| Model | System Size | Params | Points/Seed | Pearson r (Log-Space) | Pearson Wilcoxon p | Spearman rho | Spearman Wilcoxon p |
-|---|---|---|---|---|---|---|---|
-| TFIM | 10 qubits | 30 | 5,970 | 0.5665 ± 0.0577 | 6.1035e-05 | 0.3715 ± 0.0998 | 6.1035e-05 |
-| TFIM | 12 qubits | 36 | 7,164 | 0.6256 ± 0.0301 | 6.1035e-05 | 0.4474 ± 0.0745 | 6.1035e-05 |
-| XXZ | 10 qubits | 30 | 5,970 | 0.3196 ± 0.0829 | 6.1035e-05 | 0.1162 ± 0.1416 | 1.0254e-02 |
-| XXZ | 12 qubits | 36 | 7,164 | 0.2938 ± 0.0914 | 6.1035e-05 | 0.1113 ± 0.1404 | 4.2725e-03 |
+| Model | Qubits | $p$ | Raw $r_{\log}$ | Norm. $\rho(Q_i,|H_{ii}|)$ | OLS $R^2$ | Frob Err | Off-Diag Ratio | $S_{\text{within}}/S_{\text{total}}$ ($w=20$) | Welford Rel Err Max | Descent % | $\gamma_t>0$ % | Clip % | Cond Ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| TFIM | 10 | 30 | 0.5446 | 0.5639 | 0.8867 | 0.318 | 6.82x | 99.12% | 3.85e-16 | 99.90% | 99.88% | 0.07% | 54.1 |
+| TFIM | 12 | 36 | 0.5937 | 0.6066 | 0.8020 | 0.571 | 3.30x | 92.35% | 5.20e-16 | 99.80% | 99.79% | 0.07% | 45.6 |
+| XXZ | 10 | 30 | 0.3937 | 0.3136 | 0.5882 | 1.307 | 7.39x | 79.17% | 3.11e-16 | 99.50% | 99.38% | 0.07% | 64.9 |
+| XXZ | 12 | 36 | 0.4228 | -0.0955 | 0.6354 | 3.829 | 21.51x | 54.63% | 8.50e-16 | 99.20% | 99.01% | 0.10% | 99.0 |

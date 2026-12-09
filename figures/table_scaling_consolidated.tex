@@ -1,0 +1,22 @@
+\begin{table*}[htbp]
+\centering
+\small
+\caption{Dimensional scaling across $n \in \{6,8,10,12\}$ qubits ($r=3$, $N=15$ seeds) and XXZ depth expressivity check ($n=12$, $r=3$ vs.\ $r=6$) comparing SIGMA-QGD against Adam at regime-tuned step sizes.}
+\label{tab:scaling_consolidated}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model} & \textbf{Qubits ($n$)} & \textbf{Depth ($r$)} & $p$ & \textbf{SIGMA-QGD $\Delta E$} & \textbf{Adam $\Delta E$} & \textbf{Wilcoxon $p$} & \textbf{Advantage / $d$} \\
+\midrule
+TFIM & 6 & 3 & 18 & 0.0098 $\pm$ 0.0151 & 0.0259 $\pm$ 0.0375 & $0.0353$ & SIGMA better ($d=-0.38$) \\
+TFIM & 8 & 3 & 24 & 0.0059 $\pm$ 0.0024 & 0.0399 $\pm$ 0.0498 & $0.0009$ & SIGMA better ($d=-0.65$) \\
+TFIM & 10 & 3 & 30 & 0.0079 $\pm$ 0.0022 & 0.0598 $\pm$ 0.0882 & $0.0001$ & SIGMA better ($d=-0.57$) \\
+TFIM & 12 & 3 & 36 & 0.0107 $\pm$ 0.0008 & 0.1895 $\pm$ 0.0946 & $<10^{-4}$ & SIGMA better ($d=-1.83$) \\
+XXZ & 6 & 3 & 18 & 0.9071 $\pm$ 0.1561 & 1.1458 $\pm$ 0.5905 & $0.0181$ & SIGMA better ($d=-0.41$) \\
+XXZ & 8 & 3 & 24 & 1.4795 $\pm$ 0.8511 & 1.3977 $\pm$ 0.6466 & $0.0353$ & Baseline better ($d=0.13$) \\
+XXZ & 10 & 3 & 30 & 1.4246 $\pm$ 0.7059 & 1.8370 $\pm$ 0.7925 & $0.0067$ & SIGMA better ($d=-0.48$) \\
+XXZ & 12 & 3 & 36 & 2.0440 $\pm$ 0.8044 & 2.4385 $\pm$ 0.8916 & $0.1070$ & SIGMA better ($d=-0.37$) \\
+\midrule
+XXZ (Depth) & 12 & 6 & 72 & 1.5218 $\pm$ 0.8004 & 1.9855 $\pm$ 0.7711 & --- & Expressivity check \\
+\bottomrule
+\end{tabular}
+\end{table*}

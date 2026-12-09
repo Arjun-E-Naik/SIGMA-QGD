@@ -1,0 +1,13 @@
+# Ablation (incl. sliding window & EMA at tuned eta_0=0.05): TFIM 12q
+experiment: ablation
+hamiltonian: tfim
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+sigma_qgd:
+  eta_0: 0.05
+  lambda_reg: 0.005
+  multiplier: 0.5
+out_tag: ablation_tfim_12q

@@ -1,0 +1,13 @@
+# Sensitivity sweep (disjoint seeds 1000..1014 at tuned eta_0=0.05): XXZ 12q
+experiment: sensitivity
+hamiltonian: xxz
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 1000
+max_steps: 200
+sigma_qgd:
+  eta_0: 0.05
+  lambda_reg: 0.005
+  multiplier: 1.0
+out_tag: sensitivity_xxz_12q

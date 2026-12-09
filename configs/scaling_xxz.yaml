@@ -1,0 +1,19 @@
+# Qubit scaling (6..12q) + depth expressivity check (r=3 vs r=6): XXZ
+experiment: scaling
+hamiltonian: xxz
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+scaling_qubits:
+- 6
+- 8
+- 10
+- 12
+reps_sweep:
+- 3
+- 6
+sigma_qgd:
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: scaling_xxz

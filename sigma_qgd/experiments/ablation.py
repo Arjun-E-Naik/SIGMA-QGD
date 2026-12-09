@@ -15,7 +15,7 @@ try:
     from ..core.logging import ParameterLogger
     from ..optimizers.sigma_qgd import SigmaQGD
     from ..problems.hamiltonians import exact_gs
-    from ..analysis.stats import wilcoxon_pairwise
+    from ..analysis.stats import wilcoxon_pairwise, effect_size_summary
     from ..style import ABLATION_MAX_SEEDS
     from ..core.utils import get_initial_theta
 except ImportError:
@@ -31,17 +31,18 @@ def run_ablation(
     tag: str = "",
     max_steps: int = 200,
     n_seeds: int = 15,
+    seed_offset: int = 0,
     eta_0: float = 0.1,
-    multiplier: float = 1.0,
-    lambda_reg: float = 0.001,
+    multiplier: float = 0.5,
+    lambda_reg: float = 0.005,
     logger: Optional[ParameterLogger] = None,
     device=None,
 ) -> Dict:
     """
     Component ablation: Full v9.0 vs No-preconditioner vs No-momentum vs
-    No-clipping vs With-drift-correction.
+    No-clipping vs With-drift-correction vs Sliding-window vs EMA-variance.
 
-    Returns dict mapping config_name → list[Result].
+    Returns dict mapping config_name -> list[Result].
     """
     n_seeds  = min(n_seeds, ABLATION_MAX_SEEDS)
     exact_E  = exact_gs(H)
@@ -53,22 +54,29 @@ def run_ablation(
         device, _ = make_device(n_qubits)
 
     configs = {
-        "Full v9.0":           dict(use_precond=True,  use_momentum=True,
-                                    use_clip=True,  use_drift_correction=False),
-        "No preconditioner":   dict(use_precond=False, use_momentum=True,
-                                    use_clip=True,  use_drift_correction=False),
-        "No momentum":         dict(use_precond=True,  use_momentum=False,
-                                    use_clip=True,  use_drift_correction=False),
-        "No clipping":         dict(use_precond=True,  use_momentum=True,
-                                    use_clip=False, use_drift_correction=False),
-        "With drift correct.": dict(use_precond=True,  use_momentum=True,
-                                    use_clip=True,  use_drift_correction=True),
+        "Full v9.0":             dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="full"),
+        "No preconditioner":     dict(use_precond=False, use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="full"),
+        "No momentum":           dict(use_precond=True,  use_momentum=False,
+                                      use_clip=True,  use_drift_correction=False, window_mode="full"),
+        "No clipping":           dict(use_precond=True,  use_momentum=True,
+                                      use_clip=False, use_drift_correction=False, window_mode="full"),
+        "With drift correct.":   dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=True,  window_mode="full"),
+        "Sliding window (w=10)": dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="sliding", variance_window=10),
+        "Sliding window (w=20)": dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="sliding", variance_window=20),
+        "Sliding window (w=30)": dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="sliding", variance_window=30),
+        "EMA variance (w=20)":   dict(use_precond=True,  use_momentum=True,
+                                      use_clip=True,  use_drift_correction=False, window_mode="ema", variance_window=20),
     }
     results = {k: [] for k in configs}
 
-    
-
-    for seed in range(n_seeds):
+    for i_s in range(n_seeds):
+        seed = seed_offset + i_s
         theta0 = get_initial_theta(n_params, seed)
         for cname, cflags in configs.items():
             cf  = CostEvaluator(n_qubits, reps, H, device=device, exact_E=exact_E)
@@ -102,6 +110,7 @@ def run_ablation(
         pval = None
         if cname != "Full v9.0" and len(full_gaps) >= 3 and len(gaps) >= 3:
             res_stat = wilcoxon_pairwise(full_gaps, gaps, cname)
+            eff = effect_size_summary(full_gaps, gaps, cname)
             if res_stat:
                 pval = res_stat["p_value"]
                 pval_str = f"  {pval:.4f}"
@@ -109,6 +118,9 @@ def run_ablation(
                 sig_rows.append(dict(ham=ham_name, config=cname, n_qubits=n_qubits,
                                      statistic=res_stat["statistic"],
                                      p_value=pval, ratio=round(ratio, 4),
+                                     cohens_d=eff.get("cohens_d"),
+                                     ci_95_lo=eff.get("ci_95_lo"),
+                                     ci_95_hi=eff.get("ci_95_hi"),
                                      n=res_stat["n"], interpretation=interp))
         print(f"  {cname:<25} {np.mean(gaps):>10.5f} {np.std(gaps):>10.5f} "
               f"{np.mean(circs):>10.0f}  {ratio:>6.2f}x{pval_str}  {interp}")
@@ -138,7 +150,8 @@ def run_ablation(
         sig_path = os.path.join(results_dir, f"ablation_significance{sfx}.csv")
         with open(sig_path, "w", newline="") as f:
             fields = ["ham", "config", "n_qubits", "statistic", "p_value",
-                      "p_value_holm", "ratio", "n", "interpretation"]
+                      "p_value_holm", "ratio", "cohens_d", "ci_95_lo", "ci_95_hi",
+                      "n", "interpretation"]
             w = csv.DictWriter(f, fieldnames=fields)
             w.writeheader(); w.writerows(sig_rows)
         print(f"  [Ablation] Significance → {sig_path}")

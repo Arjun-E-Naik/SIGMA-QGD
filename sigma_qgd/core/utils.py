@@ -1,5 +1,5 @@
 """
-General utility functions for parameter initialization and reproduciblity.
+General utility functions for parameter initialization and reproducibility.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ _THETA_MAX: float = np.pi / 8
 
 def get_initial_theta(n_params: int, seed: int) -> np.ndarray:
     """
-    Generate a deterministic initial parameter vector for a given seed.
+    Generate a deterministic initial parameter vector for a given seed
+    using an isolated Generator so global RNG state is never mutated.
 
     Parameters
     ----------
@@ -24,7 +25,7 @@ def get_initial_theta(n_params: int, seed: int) -> np.ndarray:
     Returns
     -------
     theta0 : np.ndarray
-        Initial parameters sampled uniformly from [-π/8, π/8].
+        Initial parameters sampled uniformly from [-pi/8, pi/8].
     """
-    np.random.seed(seed)
-    return np.random.uniform(_THETA_MIN, _THETA_MAX, n_params)
+    rng = np.random.default_rng(int(seed))
+    return rng.uniform(_THETA_MIN, _THETA_MAX, n_params)

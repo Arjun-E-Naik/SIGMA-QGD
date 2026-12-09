@@ -1,0 +1,9 @@
+ham,config,n_qubits,statistic,p_value,p_value_holm,ratio,cohens_d,ci_95_lo,ci_95_hi,n,interpretation
+TFIM,No preconditioner,10,0.0,6.1e-05,0.000488,55.5106,-16.5404,-0.442695,-0.414012,15,removed component was helpful
+TFIM,No momentum,10,0.0,6.1e-05,0.000488,60.0565,-19.2396,-0.477433,-0.450718,15,removed component was helpful
+TFIM,No clipping,10,54.0,0.761536,0.761536,0.9494,0.3586,-0.000216,0.001011,15,no measurable effect
+TFIM,With drift correct.,10,30.0,0.094604,0.189208,0.9221,0.2868,-0.00057,0.001794,15,no measurable effect
+TFIM,Sliding window (w=10),10,0.0,6.1e-05,0.000488,10.0481,-3.9181,-0.081151,-0.061052,15,removed component was helpful
+TFIM,Sliding window (w=20),10,0.0,6.1e-05,0.000488,9.5827,-0.6634,-0.123746,-0.011143,15,removed component was helpful
+TFIM,Sliding window (w=30),10,1.0,0.000122,0.000488,4.8254,-0.3061,-0.084451,0.024329,15,removed component was helpful
+TFIM,EMA variance (w=20),10,0.0,6.1e-05,0.000488,7.0795,-5.5638,-0.052529,-0.043019,15,removed component was helpful

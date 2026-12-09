@@ -1,0 +1,8 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+SIGMA-QGD v9.0,0.2,1.34023,0.592606,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+Adam,0.2,1.971157,0.881892,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+AdaBelief,0.2,1.546355,0.727495,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+RMSProp,0.2,2.467756,0.869625,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+Yogi,0.2,1.831641,0.866462,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+Diag-Hessian,0.2,2.388047,0.990853,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15
+Diag-QNG,0.2,4.757246,0.530493,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,15

@@ -1,0 +1,4 @@
+ham,baseline,n_qubits,n_shots,n_seeds,p_value,mean_diff,cohens_d,direction,p_value_holm
+"TFIM (J=1, h=0.5)",Adam,10,1024,15,0.004272,-0.086029,-0.8182,SIGMA better,0.012816
+"TFIM (J=1, h=0.5)",AdaBelief,10,1024,15,0.010254,-0.077524,-0.815,SIGMA better,0.020508
+"TFIM (J=1, h=0.5)",Diag-QNG,10,1024,15,0.030151,0.051448,0.7131,Baseline better,0.030151

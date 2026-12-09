@@ -1,0 +1,3 @@
+hamiltonian,n_qubits,reps,p,n_seeds,sigma_gap_mean,sigma_gap_std,adam_gap_mean,adam_gap_std
+xxz,12,3,36,15,2.04397,0.804419,2.438512,0.891554
+xxz,12,6,72,15,1.521845,0.800429,1.985456,0.771089

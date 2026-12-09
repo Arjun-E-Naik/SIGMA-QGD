@@ -1,0 +1,15 @@
+# CMA-ES vs SIGMA-QGD (1024 shots, eta_0=0.05): TFIM 12q
+experiment: cma_sigma
+hamiltonian: tfim
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+cma_shots: 1024
+cma_sigma0: 0.3
+sigma_qgd:
+  eta_0: 0.05
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: cma_sigma_tfim_12q

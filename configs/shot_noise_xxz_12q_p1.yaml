@@ -1,0 +1,21 @@
+# Shot-noise robustness XXZ 12q — Chunk 1/3 (seeds 0..4 + variance decomp, parallel workers)
+experiment: shot_noise
+hamiltonian: xxz
+n_qubits: 12
+reps: 3
+n_seeds: 5
+seed_offset: 0
+max_steps: 200
+workers: auto
+shot_counts:
+- 100
+- 500
+- 1000
+- 5000
+- 10000
+variance_repeats: 20
+sigma_qgd:
+  eta_0: 0.05
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: shot_noise_xxz_12q_p1

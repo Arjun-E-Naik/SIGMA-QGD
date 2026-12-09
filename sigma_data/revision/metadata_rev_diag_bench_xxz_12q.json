@@ -1,0 +1,34 @@
+{
+  "timestamp_utc": "2026-12-09T05:18:32.077947Z",
+  "git_sha": "00a3313",
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "packages": {
+    "pennylane": "0.45.1",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1"
+  },
+  "backend": "CPU (lightning.qubit)",
+  "exact_energies": {
+    "xxz_12q": -18.2290897633216
+  },
+  "config": {
+    "experiment": "benchmark",
+    "hamiltonian": "xxz",
+    "n_qubits": 12,
+    "reps": 3,
+    "n_seeds": 20,
+    "seed_offset": 0,
+    "max_steps": 200,
+    "workers": "auto",
+    "methods": [
+      "Diag-Hessian-Abs",
+      "Diag-Hessian-Sqrt"
+    ],
+    "baselines": {
+      "use_optimal_lrs": true
+    },
+    "lr_summary_file": "lr_sweep_summary_rev_diag_lr_xxz_12q.csv",
+    "out_tag": "rev_diag_bench_xxz_12q"
+  }
+}

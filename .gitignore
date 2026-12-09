@@ -26,7 +26,17 @@ scratch/
 !figures/*.pdf
 !QIP/figures/*.pdf
 paper_text_full.txt
-sigma_results/
+unwanted_data/
+sigma_kaggle_run.zip
+QIP_submission.zip
+QIP/*.aux
+QIP/*.bbl
+QIP/*.blg
+QIP/*.log
+QIP/*.out
+QIP/*.fls
+QIP/*.fdb_latexmk
+QIP/*.synctex.gz
 
 # Operating system artifacts
 Thumbs.db

@@ -1,0 +1,2 @@
+method,lr,energy_mean,energy_std,gap_mean,gap_std,steps_mean,circuits_mean,time_mean,n_seeds,n_qubits,exact_E
+SIGMA-QGD v9.0,0.05,-16.187665,0.815117,2.041425,0.815117,200.0,14600.0,111.595,15,12,-18.22909

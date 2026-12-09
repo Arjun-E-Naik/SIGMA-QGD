@@ -1,0 +1,19 @@
+experiment: adaptive_crosscov
+hamiltonian: tfim
+n_qubits: 10
+reps: 3
+n_seeds: 6
+seed_offset: 0
+max_steps: 200
+workers: auto
+shot_counts:
+- 100
+- 500
+- 1000
+- 5000
+- 10000
+sigma_qgd:
+  eta_0: 0.1
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: rev_crosscov_tfim_10q

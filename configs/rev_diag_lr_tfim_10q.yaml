@@ -1,0 +1,17 @@
+experiment: lr_sweep
+hamiltonian: tfim
+n_qubits: 10
+reps: 3
+n_seeds: 15
+seed_offset: 1000
+max_steps: 200
+workers: auto
+lr_values:
+- 0.01
+- 0.05
+- 0.1
+- 0.2
+methods:
+- Diag-Hessian-Abs
+- Diag-Hessian-Sqrt
+out_tag: rev_diag_lr_tfim_10q

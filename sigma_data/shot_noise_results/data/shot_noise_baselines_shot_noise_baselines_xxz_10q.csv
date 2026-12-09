@@ -1,0 +1,5 @@
+method,ham,n_qubits,n_shots,lr,gap_mean,gap_std,circuits_mean,n_seeds,p_value_holm,direction
+SIGMA-QGD v9.0,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,1024,0.1,1.550334,0.578701,12200.0,15,---,(ref)
+Adam,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,1024,0.05,1.897992,0.783086,12200.0,15,0.054198,SIGMA better
+AdaBelief,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,1024,0.1,1.846983,0.811184,12200.0,15,0.189208,SIGMA better
+Diag-QNG,"XXZ (Jxy=1, Jz=0.5, h=0.1)",10,1024,0.05,1.703154,0.730889,18400.0,15,0.678772,SIGMA better

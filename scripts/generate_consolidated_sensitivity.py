@@ -26,14 +26,23 @@ def load_sweep_csv(filepath):
             data[(sweep, val)] = (mean, std)
     return data
 
+def find_sweep_csv(data_dir: str, filename: str) -> str:
+    """Locate a sensitivity CSV directly in data_dir or TFIM/XXZ subfolders."""
+    for sub in ("", "TFIM", "XXZ", "tfim", "xxz"):
+        cand = os.path.join(data_dir, sub, filename) if sub else os.path.join(data_dir, filename)
+        if os.path.exists(cand):
+            return cand
+    raise FileNotFoundError(f"Could not find {filename} under {data_dir}")
+
+
 def generate_consolidated_sensitivity(data_dir: str, out_dir: str):
     os.makedirs(out_dir, exist_ok=True)
-    
+
     # Load 4 CSVs
-    t10 = load_sweep_csv(os.path.join(data_dir, "sensitivity_sweep_sensitivity_tfim_10q.csv"))
-    t12 = load_sweep_csv(os.path.join(data_dir, "sensitivity_sweep_sensitivity_tfim_12q.csv"))
-    x10 = load_sweep_csv(os.path.join(data_dir, "sensitivity_sweep_sensitivity_xxz_10q.csv"))
-    x12 = load_sweep_csv(os.path.join(data_dir, "sensitivity_sweep_sensitivity_xxz_12q.csv"))
+    t10 = load_sweep_csv(find_sweep_csv(data_dir, "sensitivity_sweep_sensitivity_tfim_10q.csv"))
+    t12 = load_sweep_csv(find_sweep_csv(data_dir, "sensitivity_sweep_sensitivity_tfim_12q.csv"))
+    x10 = load_sweep_csv(find_sweep_csv(data_dir, "sensitivity_sweep_sensitivity_xxz_10q.csv"))
+    x12 = load_sweep_csv(find_sweep_csv(data_dir, "sensitivity_sweep_sensitivity_xxz_12q.csv"))
 
     mult_vals = [0.5, 1.0, 2.0, 4.0, 6.0]
     lam_vals  = [0.0005, 0.001, 0.005, 0.01, 0.05]
@@ -71,7 +80,7 @@ def generate_consolidated_sensitivity(data_dir: str, out_dir: str):
     t12_m, t12_s = get_points(t12, "multiplier", mult_vals)
     ax.errorbar(mult_vals, t10_m, yerr=t10_s, fmt=f"-{m_10q}", color=c_10q, label="10 qubits", capsize=3.5)
     ax.errorbar(mult_vals, t12_m, yerr=t12_s, fmt=f"-{m_12q}", color=c_12q, label="12 qubits", capsize=3.5)
-    ax.axvline(1.0, color="gray", linestyle=":", alpha=0.7, label="Deployed ($c=1.0$)")
+    ax.axvline(0.5, color="gray", linestyle=":", alpha=0.7, label="Deployed ($c=0.5$)")
     ax.set_ylabel("Energy Gap $\\Delta E$ (TFIM)")
     ax.set_title("(a) TFIM: Preconditioner Multiplier $c$")
     ax.grid(True, linestyle="--", alpha=0.35)
@@ -95,7 +104,7 @@ def generate_consolidated_sensitivity(data_dir: str, out_dir: str):
     x12_m, x12_s = get_points(x12, "multiplier", mult_vals)
     ax.errorbar(mult_vals, x10_m, yerr=x10_s, fmt=f"-{m_10q}", color=c_10q, label="10 qubits", capsize=3.5)
     ax.errorbar(mult_vals, x12_m, yerr=x12_s, fmt=f"-{m_12q}", color=c_12q, label="12 qubits", capsize=3.5)
-    ax.axvline(1.0, color="gray", linestyle=":", alpha=0.7, label="Deployed ($c=1.0$)")
+    ax.axvline(0.5, color="gray", linestyle=":", alpha=0.7, label="Deployed ($c=0.5$)")
     ax.set_xlabel("Multiplier $c$ (in $F_i = c\\sigma_i^2 + \\lambda_{\\mathrm{reg}}$)")
     ax.set_ylabel("Energy Gap $\\Delta E$ (XXZ)")
     ax.set_title("(c) XXZ: Preconditioner Multiplier $c$")

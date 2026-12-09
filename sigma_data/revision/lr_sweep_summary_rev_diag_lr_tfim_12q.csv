@@ -1,0 +1,3 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+Diag-Hessian-Abs,0.2,0.55108,0.017022,"TFIM (J=1, h=0.5)",12,15
+Diag-Hessian-Sqrt,0.2,0.550935,0.017129,"TFIM (J=1, h=0.5)",12,15

@@ -73,9 +73,10 @@ class SPSA(BaseOptimizer):
 
     supports_lr = False
 
-    def run(self, cost_fn, theta_init, max_steps: int = 200, **kwargs) -> tuple:
+    def run(self, cost_fn, theta_init, max_steps: int = 200, seed: int = 0, **kwargs) -> tuple:
         theta = theta_init.copy()
         p = len(theta)
+        rng = np.random.default_rng(int(seed))
         a = 0.1
         c = 0.1
         A = max_steps / 10.0
@@ -93,7 +94,7 @@ class SPSA(BaseOptimizer):
         for k in range(1, max_steps + 1):
             ak = a / (A + k) ** alpha
             ck = c / k ** gamma
-            delta = np.random.choice([-1.0, 1.0], size=p)
+            delta = rng.choice([-1.0, 1.0], size=p)
             fp = cost_fn(theta + ck * delta)
             fm = cost_fn(theta - ck * delta)
             g_sp = (fp - fm) / (2.0 * ck * delta)

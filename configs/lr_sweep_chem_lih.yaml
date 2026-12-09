@@ -1,0 +1,19 @@
+# Disjoint LR sweep for Molecular Chemistry VQE: LiH (6 qubits active space, 15 seeds)
+experiment: lr_sweep
+hamiltonian: lih
+n_qubits: 6
+reps: 3
+n_seeds: 15
+seed_offset: 1000
+max_steps: 200
+workers: auto
+lr_values:
+- 0.001
+- 0.005
+- 0.01
+- 0.05
+- 0.1
+sigma_qgd:
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: lr_sweep_chem_lih

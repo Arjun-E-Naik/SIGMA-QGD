@@ -1,0 +1,19 @@
+# LR sweep (disjoint validation seeds 1000..1014): TFIM 10q
+experiment: lr_sweep
+hamiltonian: tfim
+n_qubits: 10
+reps: 3
+n_seeds: 15
+seed_offset: 1000
+max_steps: 200
+lr_values:
+- 0.001
+- 0.005
+- 0.01
+- 0.05
+- 0.1
+methods: null
+sigma_qgd:
+  multiplier: 1.0
+  lambda_reg: 0.005
+out_tag: lr_sweep_tfim_10q

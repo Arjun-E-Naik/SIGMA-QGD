@@ -1,0 +1,30 @@
+# Main benchmark for Molecular Chemistry VQE: LiH (6q active space, 20 seeds, 10 optimizers)
+# Run lr_sweep_chem_lih.yaml first; update optimal LRs if any method differs from 0.1.
+experiment: benchmark
+hamiltonian: lih
+n_qubits: 6
+reps: 3
+n_seeds: 20
+seed_offset: 0
+max_steps: 200
+workers: auto
+methods:
+- SIGMA-QGD v9.0
+- Adam
+- COBYLA
+- SPSA
+- Diag-QNG
+- QN-SPSA
+- AdaBelief
+- RMSProp
+- Yogi
+- Diag-Hessian
+sigma_qgd:
+  eta_0: 0.1
+  lambda_reg: 0.005
+  multiplier: 0.5
+  use_restarts: false
+baselines:
+  use_optimal_lrs: true
+lr_summary_file: lr_sweep_summary_lr_sweep_chem_lih.csv
+out_tag: benchmark_chem_lih

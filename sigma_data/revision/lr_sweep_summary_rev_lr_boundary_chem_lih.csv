@@ -1,0 +1,8 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+SIGMA-QGD v9.0,0.2,0.170639,0.023815,"LiH (STO-3G, 6q)",6,15
+Adam,0.2,0.099244,0.07304,"LiH (STO-3G, 6q)",6,15
+AdaBelief,0.2,0.102027,0.085835,"LiH (STO-3G, 6q)",6,15
+RMSProp,0.2,0.117414,0.066432,"LiH (STO-3G, 6q)",6,15
+Yogi,0.2,0.072816,0.072148,"LiH (STO-3G, 6q)",6,15
+Diag-Hessian,0.2,0.088078,0.073605,"LiH (STO-3G, 6q)",6,15
+Diag-QNG,0.2,0.144436,0.022594,"LiH (STO-3G, 6q)",6,15

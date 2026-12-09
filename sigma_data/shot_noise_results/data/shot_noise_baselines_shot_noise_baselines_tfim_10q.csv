@@ -1,0 +1,5 @@
+method,ham,n_qubits,n_shots,lr,gap_mean,gap_std,circuits_mean,n_seeds,p_value_holm,direction
+SIGMA-QGD v9.0,"TFIM (J=1, h=0.5)",10,1024,0.1,0.133397,0.031878,12200.0,15,---,(ref)
+Adam,"TFIM (J=1, h=0.5)",10,1024,0.1,0.219426,0.094519,12200.0,15,0.012816,SIGMA better
+AdaBelief,"TFIM (J=1, h=0.5)",10,1024,0.1,0.210921,0.096854,12200.0,15,0.020508,SIGMA better
+Diag-QNG,"TFIM (J=1, h=0.5)",10,1024,0.1,0.081949,0.066416,18400.0,15,0.030151,Baseline better

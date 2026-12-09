@@ -50,16 +50,30 @@ class ParameterLogger:
         print(f"    [Logger] {len(self.records)} records -> {self.results_dir}/")
 
     def run_summary_csv(self, summaries: List[dict], tag: str = "") -> None:
+        """
+        Save per-seed run summaries to run_summaries_{tag}.csv, preserving rows
+        from other Hamiltonians/qubit counts when multiple regimes share a tag.
+        """
         if not summaries:
             return
 
         suffix = f"_{tag}" if tag else ""
         spath = os.path.join(self.results_dir, f"run_summaries{suffix}.csv")
         keys = list(summaries[0].keys())
+        current_regimes = {(str(r.get("ham", "")), str(r.get("n_qubits", ""))) for r in summaries}
 
-        with open(spath, "w", newline="") as f:
+        preserved = []
+        if os.path.exists(spath):
+            with open(spath, newline="", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    reg = (str(row.get("ham", "")), str(row.get("n_qubits", "")))
+                    if reg not in current_regimes:
+                        preserved.append(row)
+
+        all_rows = preserved + summaries
+        with open(spath, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=keys)
             w.writeheader()
-            w.writerows(summaries)
+            w.writerows(all_rows)
 
-        print(f"    [Logger] Run summaries -> {spath}")
+        print(f"    [Logger] Run summaries ({len(all_rows)} rows) -> {spath}")

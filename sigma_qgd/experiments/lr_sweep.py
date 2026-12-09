@@ -10,12 +10,43 @@ from typing import List, Optional
 import numpy as np
 
 from ..core.evaluator import CostEvaluator
+from ..core.parallel import OptionalWorkerSpec, iter_parallel_tasks
 from ..core.utils import get_initial_theta
 from ..optimizers.registry import OPTIMIZER_REGISTRY
-from ..problems.hamiltonians import exact_gs
+from ..problems.hamiltonians import build_hamiltonian, exact_gs
 from ..style import DEFAULT_SEEDS
 
 DEFAULT_LR_GRID = [0.001, 0.01, 0.05, 0.1]
+
+
+def _lr_seed_worker(task: dict) -> dict:
+    """Evaluate one (method, lr, seed) trial inside an isolated worker process."""
+    H = build_hamiltonian(task["ham_type"], task["n_qubits"])
+    n_qubits = task["n_qubits"]
+    reps = task["reps"]
+    exact_E = task["exact_E"]
+    seed = task["seed"]
+    method_name = task["method_name"]
+    lr = task["lr"]
+
+    opt = OPTIMIZER_REGISTRY[method_name]
+    theta0 = get_initial_theta(n_qubits * reps, seed)
+    cf = CostEvaluator(n_qubits, reps, H, exact_E=exact_E)
+    run_kw = dict(
+        max_steps=task["max_steps"],
+        ham_type=task["ham_type"],
+        n_qubits=n_qubits,
+        reps=reps,
+        seed=seed,
+        n_seeds=task["n_seeds"],
+        lr=lr,
+        exact_E=exact_E,
+        method_name=f"{method_name} (lr={lr})",
+    )
+    if method_name == "SIGMA-QGD v9.0" and task["sigma_kwargs"]:
+        run_kw.update(task["sigma_kwargs"])
+    result, _, _ = opt.run(cf, theta0.copy(), **run_kw)
+    return {"seed": seed, "gap": abs(result.energy_opt - exact_E)}
 
 
 def run_lr_sweep(
@@ -28,10 +59,12 @@ def run_lr_sweep(
     tag: str = "",
     max_steps: int = 200,
     n_seeds: int = DEFAULT_SEEDS,
+    seed_offset: int = 1000,
     lr_grid: Optional[List[float]] = None,
     methods: Optional[List[str]] = None,
     sigma_kwargs: Optional[dict] = None,
     device=None,
+    n_workers: OptionalWorkerSpec = 1,
 ) -> dict:
     """
     For each gradient-based optimizer: sweep over lr_grid, record mean gap.
@@ -77,33 +110,62 @@ def run_lr_sweep(
         lr_results = {}
 
         for lr in lr_grid:
-            gaps = []
-            for seed in range(n_seeds):
-                theta0 = get_initial_theta(n_params, seed)
-                cf = CostEvaluator(n_qubits, reps, H, device=device, exact_E=exact_E)
+            use_parallel = str(n_workers).lower() not in ("1", "none") if n_workers is not None else False
+            if use_parallel and n_seeds > 1:
+                tasks = [
+                    {
+                        "ham_type": ham_type,
+                        "n_qubits": n_qubits,
+                        "reps": reps,
+                        "exact_E": exact_E,
+                        "max_steps": max_steps,
+                        "n_seeds": n_seeds,
+                        "seed": seed_offset + i_s,
+                        "method_name": method_name,
+                        "lr": lr,
+                        "sigma_kwargs": sigma_kwargs,
+                    }
+                    for i_s in range(n_seeds)
+                ]
+                by_seed = {}
+                for _, out in iter_parallel_tasks(_lr_seed_worker, tasks, n_workers=n_workers):
+                    by_seed[out["seed"]] = out["gap"]
+                gaps = [by_seed[seed_offset + i_s] for i_s in range(n_seeds)]
+                for i_s, gap in enumerate(gaps):
+                    detail_rows.append(dict(
+                        method=method_name, lr=lr, seed=seed_offset + i_s,
+                        gap=round(gap, 6), n_qubits=n_qubits,
+                        ham=ham_name,
+                    ))
+            else:
+                gaps = []
+                for i_s in range(n_seeds):
+                    seed = seed_offset + i_s
+                    theta0 = get_initial_theta(n_params, seed)
+                    cf = CostEvaluator(n_qubits, reps, H, device=device, exact_E=exact_E)
 
-                run_kw = dict(
-                    max_steps=max_steps,
-                    ham_type=ham_type,
-                    n_qubits=n_qubits,
-                    reps=reps,
-                    seed=seed,
-                    n_seeds=n_seeds,
-                    lr=lr,
-                    exact_E=exact_E,
-                    method_name=f"{method_name} (lr={lr})",
-                )
-                if method_name == "SIGMA-QGD v9.0" and sigma_kwargs:
-                    run_kw.update(sigma_kwargs)
+                    run_kw = dict(
+                        max_steps=max_steps,
+                        ham_type=ham_type,
+                        n_qubits=n_qubits,
+                        reps=reps,
+                        seed=seed,
+                        n_seeds=n_seeds,
+                        lr=lr,
+                        exact_E=exact_E,
+                        method_name=f"{method_name} (lr={lr})",
+                    )
+                    if method_name == "SIGMA-QGD v9.0" and sigma_kwargs:
+                        run_kw.update(sigma_kwargs)
 
-                result, _, _ = opt.run(cf, theta0.copy(), **run_kw)
-                gap = abs(result.energy_opt - exact_E)
-                gaps.append(gap)
-                detail_rows.append(dict(
-                    method=method_name, lr=lr, seed=seed,
-                    gap=round(gap, 6), n_qubits=n_qubits,
-                    ham=ham_name,
-                ))
+                    result, _, _ = opt.run(cf, theta0.copy(), **run_kw)
+                    gap = abs(result.energy_opt - exact_E)
+                    gaps.append(gap)
+                    detail_rows.append(dict(
+                        method=method_name, lr=lr, seed=seed,
+                        gap=round(gap, 6), n_qubits=n_qubits,
+                        ham=ham_name,
+                    ))
 
             mean_gap = float(np.mean(gaps))
             std_gap  = float(np.std(gaps))

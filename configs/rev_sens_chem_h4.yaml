@@ -1,0 +1,24 @@
+experiment: sensitivity
+hamiltonian: h4
+n_qubits: 8
+reps: 3
+n_seeds: 10
+seed_offset: 1000
+max_steps: 200
+workers: auto
+multiplier_values:
+- 0.1
+- 0.5
+- 1.0
+- 2.0
+- 4.0
+lambda_reg_values:
+- 0.001
+- 0.005
+- 0.01
+- 0.05
+sigma_qgd:
+  eta_0: 0.1
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: rev_sens_chem_h4

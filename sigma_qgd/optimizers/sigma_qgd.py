@@ -17,9 +17,15 @@ from ..core.logging import ParameterLogger
 
 class VarianceEngine:
     """
-    Online gradient variance estimator using Welford's algorithm,
-    with James-Stein shrinkage and exponential moving average smoothing.
+    Online gradient variance estimator supporting:
+      - window_mode="full": full-history Bessel-corrected Welford accumulation (default)
+      - window_mode="sliding": fixed-length sliding window Bessel-corrected sample variance
+      - window_mode="ema": exponentially weighted moving variance
+
+    Also tracks auxiliary EMA and James-Stein shrunk statistics for diagnostics.
     """
+
+    VALID_MODES = ("full", "sliding", "ema")
 
     def __init__(
         self,
@@ -27,11 +33,22 @@ class VarianceEngine:
         W: int,
         eps: float = 1e-10,
         variance_window: Optional[int] = None,
+        window_mode: str = "full",
     ):
+        if window_mode not in self.VALID_MODES:
+            raise ValueError(f"window_mode must be one of {self.VALID_MODES}, got {window_mode!r}")
+        if window_mode != "full" and variance_window is None:
+            variance_window = 20
+        if variance_window is not None and variance_window < 2:
+            raise ValueError(f"variance_window must be >= 2, got {variance_window}")
+
         self.p = p
         self.eps = eps
+        self.window_mode = window_mode
+        self.variance_window = variance_window
         self.alpha = 2.0 / (W + 1)
-        self.alpha_var = (2.0 / (variance_window + 1)) if variance_window else None
+        self.alpha_var = (2.0 / (variance_window + 1)) if (window_mode == "ema" and variance_window) else None
+        self.win_buf: Optional[deque] = deque(maxlen=variance_window) if (window_mode == "sliding" and variance_window) else None
         self.ewm_mean = np.zeros(p)
         self.t = 0
         self.M = np.zeros(p)
@@ -50,10 +67,16 @@ class VarianceEngine:
         self.S += d1 * d2
         self.mean = self.M.copy()
 
+        if self.win_buf is not None:
+            self.win_buf.append(g.copy())
+
         if self.t < 2:
             return
 
-        if self.alpha_var is not None:
+        if self.window_mode == "sliding" and self.win_buf is not None:
+            arr = np.stack(self.win_buf, axis=0)
+            self.welford_raw = np.var(arr, axis=0, ddof=1)
+        elif self.window_mode == "ema" and self.alpha_var is not None:
             d1w = g - self.ewm_mean
             self.ewm_mean = self.ewm_mean + self.alpha_var * d1w
             d2w = g - self.ewm_mean
@@ -89,8 +112,9 @@ class DriftCorrectedVarianceEngine(VarianceEngine):
         drift_alpha: float = 0.1,
         drift_floor: float = 1e-10,
         variance_window: Optional[int] = None,
+        window_mode: str = "full",
     ):
-        super().__init__(p, W, eps, variance_window=variance_window)
+        super().__init__(p, W, eps, variance_window=variance_window, window_mode=window_mode)
         self.drift_alpha = drift_alpha
         self.drift_floor = drift_floor
         self.delta_ema = np.zeros(p)
@@ -204,10 +228,12 @@ class SigmaQGD(BaseOptimizer):
         use_clip: bool = True,
         use_drift_correction: bool = False,
         precond_variance: str = "raw",
-        precond_multiplier: float = 1.0,
+        precond_multiplier: float = 0.5,
         use_restarts: bool = False,
         ema_window: Optional[int] = None,
         variance_window: Optional[int] = None,
+        window_mode: str = "full",
+        descent_safeguard: bool = False,
         logger: Optional[ParameterLogger] = None,
     ):
         if precond_variance not in ("raw", "shrunk"):
@@ -221,7 +247,18 @@ class SigmaQGD(BaseOptimizer):
         self.use_restarts = use_restarts
         self.ema_window = ema_window
         self.variance_window = variance_window
+        self.window_mode = window_mode
+        self.descent_safeguard = descent_safeguard
         self.logger = logger
+
+    def _make_var_engine(self, p: int, W: int):
+        if self.use_drift_correction:
+            return DriftCorrectedVarianceEngine(
+                p, W, variance_window=self.variance_window, window_mode=self.window_mode
+            )
+        return VarianceEngine(
+            p, W, variance_window=self.variance_window, window_mode=self.window_mode
+        )
 
     def run(
         self,
@@ -243,19 +280,17 @@ class SigmaQGD(BaseOptimizer):
 
         lambda_reg = kwargs.get("lambda_reg", lambda_reg)
         precond_mult = kwargs.get("multiplier", kwargs.get("precond_multiplier", self.precond_multiplier))
+        descent_safeguard = bool(kwargs.get("descent_safeguard", self.descent_safeguard))
 
         t0 = time.time()
+        rng = np.random.default_rng(int(seed) + 99991)
         cfg = derive_config(
             n_qubits, reps, max_steps, ham_type,
             eta_0, lambda_reg, tau, ema_window=self.ema_window,
         )
         p = cfg["p"]
 
-        if self.use_drift_correction:
-            var_eng = DriftCorrectedVarianceEngine(p, cfg["W"], variance_window=self.variance_window)
-        else:
-            var_eng = VarianceEngine(p, cfg["W"], variance_window=self.variance_window)
-
+        var_eng = self._make_var_engine(p, cfg["W"])
         curvature = CurvatureProxy(eta_0, lambda_reg, multiplier=precond_mult)
         lscape = LandscapeClassifier(cfg, eta_0)
 
@@ -307,6 +342,14 @@ class SigmaQGD(BaseOptimizer):
             else:
                 d = mhat
 
+            # Zero-extra-circuit classical descent safeguard when momentum-preconditioned
+            # direction ceases to be a descent direction relative to the observed gradient.
+            if descent_safeguard and float(np.dot(d, gc)) <= 0.0:
+                if self.use_precond and t >= cfg["t_qfim"]:
+                    d = curvature.precondition(precond_var_vec, gc)
+                else:
+                    d = gc.copy()
+
             if cost < best_e:
                 best_e = cost
                 best_theta = theta.copy()
@@ -316,13 +359,9 @@ class SigmaQGD(BaseOptimizer):
 
             restarted = False
             if (self.use_restarts and lscape.no_imp >= cfg["no_imp_lim"] and n_restarts < max_restarts):
-                theta = best_theta + 0.05 * np.random.randn(p)
+                theta = best_theta + 0.05 * rng.standard_normal(p)
                 m = np.zeros(p)
-                var_eng = (
-                    DriftCorrectedVarianceEngine(p, cfg["W"], variance_window=self.variance_window)
-                    if self.use_drift_correction
-                    else VarianceEngine(p, cfg["W"], variance_window=self.variance_window)
-                )
+                var_eng = self._make_var_engine(p, cfg["W"])
                 lscape.reset_no_imp()
                 lscape.energy_buf.clear()
                 n_restarts += 1

@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from .sigma_qgd import SigmaQGD
 from .adam_family import Adam, AdaBelief, RMSProp, Yogi
-from .hessian_based import DiagHessian
+from .hessian_based import DiagHessian, DiagHessianAbs, DiagHessianSqrt
 from .qng_methods import DiagQNG, QNSPSA
 from .derivative_free import COBYLA, SPSA, CMAES
-from .hamiltonian_qng import HamiltonianQNG
 
 OPTIMIZER_REGISTRY = {
     "SIGMA-QGD v9.0": SigmaQGD(),
@@ -17,9 +16,9 @@ OPTIMIZER_REGISTRY = {
     "AdaBelief": AdaBelief(),
     "RMSProp": RMSProp(),
     "Yogi": Yogi(),
-    "H-QNG (Shi&Wang)": HamiltonianQNG(),
-    "H-QNG": HamiltonianQNG(),
     "Diag-Hessian": DiagHessian(),
+    "Diag-Hessian-Abs": DiagHessianAbs(),
+    "Diag-Hessian-Sqrt": DiagHessianSqrt(),
     "Diag-QNG": DiagQNG(),
     "QN-SPSA": QNSPSA(),
     "COBYLA": COBYLA(),
@@ -29,7 +28,7 @@ OPTIMIZER_REGISTRY = {
 
 LR_SWEEP_METHODS = [
     name for name, opt in OPTIMIZER_REGISTRY.items()
-    if opt.supports_lr and name != "H-QNG"
+    if opt.supports_lr
 ]
 
 KNOWN_METHODS = list(OPTIMIZER_REGISTRY.keys())

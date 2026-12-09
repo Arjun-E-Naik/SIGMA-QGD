@@ -1,13 +1,16 @@
-# Quick smoke test for LR sweep pipeline
+# Quick 4-qubit LR sweep smoke test
 experiment: lr_sweep
 hamiltonian: tfim
 n_qubits: 4
 reps: 2
-n_seeds: 2
-max_steps: 10
-lr_values: [0.01, 0.05]
-methods: ["SIGMA-QGD v9.0", "Adam"]
+n_seeds: 1
+seed_offset: 1000
+max_steps: 5
+lr_values:
+- 0.01
+- 0.1
+methods: null
 sigma_qgd:
   multiplier: 1.0
-  lambda_reg: 0.001
-out_tag: "lr_sweep_smoke_test"
+  lambda_reg: 0.005
+out_tag: smoke_lr_sweep

@@ -1,0 +1,4 @@
+ham,baseline,n_qubits,n_shots,n_seeds,p_value,mean_diff,cohens_d,direction,p_value_holm
+"XXZ (Jxy=1, Jz=0.5, h=0.1)",Adam,10,1024,15,0.018066,-0.347658,-0.3952,SIGMA better,0.054198
+"XXZ (Jxy=1, Jz=0.5, h=0.1)",AdaBelief,10,1024,15,0.094604,-0.296648,-0.323,SIGMA better,0.189208
+"XXZ (Jxy=1, Jz=0.5, h=0.1)",Diag-QNG,10,1024,15,0.678772,-0.152819,-0.235,SIGMA better,0.678772

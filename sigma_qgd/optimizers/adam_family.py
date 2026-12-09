@@ -1,5 +1,5 @@
 """
-Adam-family gradient-based optimizers: Adam, AdaBelief, RMSProp, Yogi, and SRAdam.
+Adam-family gradient-based optimizers: Adam, AdaBelief, RMSProp, and Yogi.
 """
 
 from __future__ import annotations
@@ -246,68 +246,6 @@ class Yogi(BaseOptimizer):
         rep.finish(final_energy=best_e, final_theta=best_theta, circuits=cost_fn.n_calls, steps=len(eh))
         result = Result(
             "Yogi",
-            best_e,
-            eh,
-            gh,
-            cost_fn.n_calls,
-            len(eh),
-            circuits_hist=ch,
-            wall_time=time.time() - t0,
-            best_theta=best_theta.copy(),
-        )
-        return result, [], best_theta
-
-
-class SRAdam(BaseOptimizer):
-    """
-    AdaBelief-SR optimizer: Adam momentum with AdaBelief variance and linear regularization.
-    References: Sorella (1998); Zhuang et al. (2020).
-    """
-
-    supports_lr = True
-    default_lr = DEFAULT_LR
-
-    def run(self, cost_fn, theta_init, max_steps: int = 200, lr: float = DEFAULT_LR, lambda_reg: float = 0.001, **kwargs) -> tuple:
-        theta = theta_init.copy()
-        p = len(theta)
-        b1 = 0.9
-        b2 = 0.999
-        eps = 1e-8
-        m = np.zeros(p)
-        s = np.zeros(p)
-
-        best_e = np.inf
-        best_theta = theta.copy()
-        eh = []
-        gh = []
-        ch = []
-        t0 = time.time()
-        rep = self._create_progress_reporter(cost_fn, max_steps, kwargs, default_desc="SRAdam")
-
-        for t in range(1, max_steps + 1):
-            cost, g = cost_fn.cost_and_gradient(theta)
-            m = b1 * m + (1.0 - b1) * g
-            s = b2 * s + (1.0 - b2) * ((g - m) ** 2)
-            mhat = m / (1.0 - b1 ** t)
-            shat = s / (1.0 - b2 ** t)
-            if cost < best_e:
-                best_e = cost
-                best_theta = theta.copy()
-
-            theta -= lr * mhat / (shat + lambda_reg + eps)
-
-            gnorm = float(np.linalg.norm(g))
-            eh.append(cost)
-            gh.append(gnorm)
-            ch.append(2 * p + 1)
-
-            rep.update(t, cost, theta, gnorm=gnorm, circuits=cost_fn.n_calls)
-            if gnorm < 1e-6:
-                break
-
-        rep.finish(final_energy=best_e, final_theta=best_theta, circuits=cost_fn.n_calls, steps=len(eh))
-        result = Result(
-            "SRAdam",
             best_e,
             eh,
             gh,

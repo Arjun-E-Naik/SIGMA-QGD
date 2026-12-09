@@ -1,0 +1,9 @@
+ham,config,n_qubits,statistic,p_value,p_value_holm,ratio,cohens_d,ci_95_lo,ci_95_hi,n,interpretation
+XXZ,No preconditioner,10,0.0,6.1e-05,0.000488,1.3232,-0.8427,-0.762938,-0.157853,15,removed component was helpful
+XXZ,No momentum,10,19.0,0.018066,0.126462,1.4936,-0.8219,-1.177018,-0.229385,15,removed component was helpful
+XXZ,No clipping,10,32.0,0.120544,0.361632,1.0001,-0.2633,-0.000445,0.000158,15,no measurable effect
+XXZ,With drift correct.,10,25.0,0.047913,0.287478,1.0384,-0.2828,-0.161663,0.052358,15,no measurable effect
+XXZ,Sliding window (w=10),10,39.0,0.25238,0.361632,1.003,-0.0046,-0.515958,0.507503,15,no measurable effect
+XXZ,Sliding window (w=20),10,29.0,0.083252,0.333008,0.9009,0.2156,-0.221413,0.503648,15,no measurable effect
+XXZ,Sliding window (w=30),10,32.0,0.120544,0.361632,0.882,0.267,-0.180446,0.516522,15,removed component was harmful
+XXZ,EMA variance (w=20),10,27.0,0.063721,0.318605,1.045,-0.0718,-0.558417,0.430157,15,no measurable effect

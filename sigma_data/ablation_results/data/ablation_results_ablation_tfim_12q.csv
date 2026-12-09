@@ -1,0 +1,10 @@
+config,gap_mean,gap_std,circuits_mean,ratio,n_seeds,n_qubits,interpretation
+Full v9.0,0.010727,0.000782,14600.0,1.0,15,12,(base)
+No preconditioner,0.606747,0.020449,14600.0,56.56,15,12,removed component was helpful
+No momentum,0.53444,0.102096,14600.0,49.82,15,12,removed component was helpful
+No clipping,0.010719,0.00076,14600.0,1.0,15,12,no measurable effect
+With drift correct.,0.010751,0.000777,14600.0,1.0,15,12,no measurable effect
+Sliding window (w=10),0.029071,0.004248,14600.0,2.71,15,12,removed component was helpful
+Sliding window (w=20),0.021659,0.012205,14600.0,2.02,15,12,removed component was helpful
+Sliding window (w=30),0.011996,0.001454,14600.0,1.12,15,12,removed component was helpful
+EMA variance (w=20),0.02279,0.002018,14600.0,2.12,15,12,removed component was helpful

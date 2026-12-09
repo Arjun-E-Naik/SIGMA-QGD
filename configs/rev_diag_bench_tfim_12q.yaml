@@ -1,0 +1,15 @@
+experiment: benchmark
+hamiltonian: tfim
+n_qubits: 12
+reps: 3
+n_seeds: 20
+seed_offset: 0
+max_steps: 200
+workers: auto
+methods:
+- Diag-Hessian-Abs
+- Diag-Hessian-Sqrt
+baselines:
+  use_optimal_lrs: true
+lr_summary_file: lr_sweep_summary_rev_diag_lr_tfim_12q.csv
+out_tag: rev_diag_bench_tfim_12q

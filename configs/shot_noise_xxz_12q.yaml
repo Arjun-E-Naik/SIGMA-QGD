@@ -1,0 +1,20 @@
+# Shot-noise robustness & variance decomposition (eta_0=0.05): XXZ 12q
+experiment: shot_noise
+hamiltonian: xxz
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+shot_counts:
+- 100
+- 500
+- 1000
+- 5000
+- 10000
+variance_repeats: 20
+sigma_qgd:
+  eta_0: 0.05
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: shot_noise_xxz_12q

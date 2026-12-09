@@ -20,11 +20,12 @@ class DiagQNG(BaseOptimizer):
     """
     Diagonal Quantum Natural Gradient (Stokes et al., Quantum 4, 269, 2020).
 
-    Computes diagonal Fubini-Study metric elements:
+    Computes diagonal Fubini-Study metric elements for Pauli rotation gates:
         F_ii = 0.25 * (1 - |<ψ(θ)|ψ(θ + π e_i)>|^2)
     """
 
-    supports_lr = False
+    supports_lr = True
+    default_lr = 0.05
 
     def run(
         self,
@@ -129,10 +130,13 @@ class QNSPSA(BaseOptimizer):
         eps_metric: float = 0.01,
         mode: str = "full",
         blocking: bool = True,
+        allowed_increase: float = 0.0,
+        seed: int = 0,
         **kwargs,
     ) -> tuple:
         theta = theta_init.copy()
         p = len(theta)
+        rng = np.random.default_rng(int(seed))
         a = lr
         c = 0.1
         A = max_steps / 10.0
@@ -159,15 +163,15 @@ class QNSPSA(BaseOptimizer):
             cost = cost_fn(theta)
 
             # SPSA gradient estimation
-            delta1 = np.random.choice([-1.0, 1.0], size=p)
+            delta1 = rng.choice([-1.0, 1.0], size=p)
             fp = cost_fn(theta + ck * delta1)
             fm = cost_fn(theta - ck * delta1)
             g_sp = (fp - fm) / (2.0 * ck * delta1)
 
             # Fidelity-based metric estimation
             sv_base = cost_fn.statevector(theta)
-            m1 = np.random.choice([-1.0, 1.0], size=p)
-            m2 = np.random.choice([-1.0, 1.0], size=p)
+            m1 = rng.choice([-1.0, 1.0], size=p)
+            m2 = rng.choice([-1.0, 1.0], size=p)
             e = eps_metric
 
             def fid(th):
@@ -184,34 +188,27 @@ class QNSPSA(BaseOptimizer):
                 F_point = -dF / (8.0 * (e ** 2)) * 0.5 * (np.outer(m1, m2) + np.outer(m2, m1))
                 F_bar = (k / (k + 1.0)) * F_bar + (1.0 / (k + 1.0)) * F_point
 
+                # Gacon et al. (2021) Eq. (13): F_reg = sqrt(F_bar^2) + lambda_reg * I
                 vals, vecs = np.linalg.eigh(F_bar)
-                F_psd = vecs @ np.diag(np.maximum(np.abs(vals), 1e-8)) @ vecs.T
-                F_reg = (F_psd + lambda_reg * np.eye(p)) / (1.0 + lambda_reg)
+                F_reg = vecs @ np.diag(np.abs(vals) + lambda_reg) @ vecs.T
 
                 try:
                     d = np.linalg.solve(F_reg, g_sp)
                 except np.linalg.LinAlgError:
-                    d = g_sp / (np.diag(F_psd) + lambda_reg)
+                    d = g_sp / (np.abs(np.diag(F_bar)) + lambda_reg)
             else:
                 F_est = -dF / (8.0 * (e ** 2)) * m1 * m2
                 F_bar = (k / (k + 1.0)) * F_bar + (1.0 / (k + 1.0)) * F_est
-                F_diag = np.maximum(np.abs(F_bar), 1e-4)
-                d = g_sp / (F_diag + lambda_reg)
-
-            # Gradient clipping to prevent instability
-            d_norm = np.linalg.norm(d)
-            clip_bound = np.sqrt(p) * 10.0
-            if d_norm > clip_bound:
-                d = d * (clip_bound / d_norm)
+                F_diag = np.abs(F_bar) + lambda_reg
+                d = g_sp / F_diag
 
             theta_cand = theta - ak * d
             theta_eval = theta
 
-            # Step-blocking rule
+            # Standard Gacon et al. (2021) / Qiskit QNSPSA blocking rule
             if blocking:
                 cand_cost = cost_fn(theta_cand)
-                tol = 0.1 / np.sqrt(k)
-                if cand_cost <= cost + tol:
+                if cand_cost <= cost + allowed_increase:
                     theta = theta_cand
                     cost = cand_cost
                     theta_eval = theta

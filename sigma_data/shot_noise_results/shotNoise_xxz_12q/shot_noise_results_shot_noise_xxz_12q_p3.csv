@@ -1,0 +1,7 @@
+n_shots,gap_mean,gap_std,n_seeds,n_qubits,wilcoxon_p,direction
+inf,2.189498,0.880142,5,12,,-- (reference)
+100,2.465666,0.845521,5,12,0.8125,noiseless better
+500,2.122896,0.830266,5,12,0.8125,fewer shots better
+1000,2.501283,0.903358,5,12,0.1875,noiseless better
+5000,2.241879,0.828024,5,12,0.4375,noiseless better
+10000,1.316602,0.124245,5,12,0.3125,fewer shots better

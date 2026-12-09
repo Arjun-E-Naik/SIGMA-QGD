@@ -1,0 +1,30 @@
+{
+  "timestamp_utc": "2026-12-07T18:08:21.720034Z",
+  "git_sha": "unknown",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "packages": {
+    "pennylane": "0.45.1",
+    "numpy": "2.1.3",
+    "scipy": "1.16.3"
+  },
+  "backend": "CPU (lightning.qubit)",
+  "exact_energies": {
+    "xxz_10q": -15.27613112206581
+  },
+  "config": {
+    "experiment": "ablation",
+    "hamiltonian": "xxz",
+    "n_qubits": 10,
+    "reps": 3,
+    "n_seeds": 15,
+    "seed_offset": 0,
+    "max_steps": 200,
+    "sigma_qgd": {
+      "eta_0": 0.1,
+      "lambda_reg": 0.005,
+      "multiplier": 0.5
+    },
+    "out_tag": "ablation_xxz_10q"
+  }
+}

@@ -41,7 +41,6 @@ def test_all_circuit_counts():
         "AdaBelief": 2 * p + 1,
         "RMSProp": 2 * p + 1,
         "Yogi": 2 * p + 1,
-        "H-QNG (Shi&Wang)": 2 * p + 1,
         "Diag-Hessian": 2 * p + 1,
         "Diag-QNG": 3 * p + 2,
         "QN-SPSA": 9,

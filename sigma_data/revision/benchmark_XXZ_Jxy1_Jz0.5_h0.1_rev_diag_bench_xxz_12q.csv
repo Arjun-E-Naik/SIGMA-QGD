@@ -1,0 +1,3 @@
+method,lr,energy_mean,energy_std,gap_mean,gap_std,steps_mean,circuits_mean,time_mean,n_seeds,n_qubits,exact_E
+Diag-Hessian-Abs,0.1,-15.987776,0.833476,2.241314,0.833476,200.0,14600.0,131.504,20,12,-18.22909
+Diag-Hessian-Sqrt,0.2,-15.91751,0.918775,2.31158,0.918775,200.0,14600.0,121.668,20,12,-18.22909

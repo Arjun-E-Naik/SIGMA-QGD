@@ -1,0 +1,20 @@
+# Diagnostics (Exp B/C/D at tuned eta_0=0.05): XXZ 12q
+experiment: diagnostics
+hamiltonian: xxz
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+window_sizes:
+- 10
+- 20
+- 40
+compute_full_hessian: true
+n_full_hessian_windows: 4
+save_trajectories: true
+sigma_qgd:
+  eta_0: 0.05
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: diagnostics_xxz_12q

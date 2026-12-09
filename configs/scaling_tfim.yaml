@@ -1,0 +1,16 @@
+# Qubit scaling study (6..12q): TFIM
+experiment: scaling
+hamiltonian: tfim
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+scaling_qubits:
+- 6
+- 8
+- 10
+- 12
+sigma_qgd:
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: scaling_tfim

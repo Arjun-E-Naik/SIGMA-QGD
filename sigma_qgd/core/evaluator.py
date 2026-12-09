@@ -120,6 +120,42 @@ class CostEvaluator:
             hess_diag[i] = 0.5 * (ev_plus + ev_minus - 2.0 * cost)
         return cost, g, hess_diag
 
+    def full_hessian(self, theta: np.ndarray) -> np.ndarray:
+        """
+        Exact full p x p Hessian via parameter-shift rule (Mari et al. 2021).
+        Diagnostic helper only (never counted as optimizer budget unless explicit).
+        Uses 2*p^2 + 1 batched circuit evaluations.
+        """
+        p = len(theta)
+        _, _, h_diag = self._cost_grad_hess(theta)
+        H_mat = np.diag(h_diag)
+        if p < 2:
+            return H_mat
+
+        tapes = []
+        pairs = []
+        shift = np.pi / 2.0
+        for i in range(p):
+            for j in range(i + 1, p):
+                pairs.append((i, j))
+                for si, sj in ((1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)):
+                    t = theta.copy()
+                    t[i] += si * shift
+                    t[j] += sj * shift
+                    tapes.append(self._tape(t))
+
+        results = self._batch_execute(tapes)
+        self.n_calls += len(tapes)
+        for idx, (i, j) in enumerate(pairs):
+            epp = float(np.asarray(results[4 * idx]))
+            epm = float(np.asarray(results[4 * idx + 1]))
+            emp = float(np.asarray(results[4 * idx + 2]))
+            emm = float(np.asarray(results[4 * idx + 3]))
+            h_ij = 0.25 * (epp - epm - emp + emm)
+            H_mat[i, j] = h_ij
+            H_mat[j, i] = h_ij
+        return H_mat
+
     def statevector(self, theta: np.ndarray) -> np.ndarray:
         """Return the statevector of the ansatz state."""
         self.n_calls += 1
@@ -140,7 +176,7 @@ class CostEvaluator:
 
 class ShotNoiseCostEvaluator:
     """
-    Cost evaluator with finite measurement shots.
+    Cost evaluator with finite measurement shots and batched tape execution.
     """
 
     def __init__(
@@ -150,6 +186,8 @@ class ShotNoiseCostEvaluator:
         H: qml.Hamiltonian,
         n_shots: int = 1024,
         exact_E: Optional[float] = None,
+        device=None,
+        seed: Optional[int] = None,
     ):
         self.n_qubits = n_qubits
         self.reps = reps
@@ -157,46 +195,68 @@ class ShotNoiseCostEvaluator:
         self.n_shots = n_shots
         self.n_calls = 0
         self.exact_E = exact_E
-        device, self.status = make_device(n_qubits)
+        if device is None:
+            if seed is not None:
+                try:
+                    device = qml.device("lightning.qubit", wires=n_qubits, seed=int(seed))
+                    self.status = "CPU (lightning.qubit, seeded)"
+                except Exception:
+                    try:
+                        device = qml.device("default.qubit", wires=n_qubits, seed=int(seed))
+                        self.status = "CPU (default.qubit, seeded)"
+                    except Exception:
+                        device, self.status = make_device(n_qubits)
+            else:
+                device, self.status = make_device(n_qubits)
+        else:
+            self.status = "external device"
+
         self.base = CostEvaluator(
             n_qubits, reps, H, device=device, shots=n_shots, exact_E=exact_E
         )
+        self._overlap_eval: Optional[CostEvaluator] = None
+        self._rng = np.random.default_rng(None if seed is None else int(seed) + 77777)
+
+    def _get_overlap_eval(self) -> CostEvaluator:
+        if self._overlap_eval is None:
+            self._overlap_eval = CostEvaluator(
+                self.n_qubits, self.reps, self.H, shots=None, exact_E=self.exact_E
+            )
+        return self._overlap_eval
 
     def __call__(self, theta: np.ndarray) -> float:
-        self.n_calls += 1
         val = self.base(theta)
-        self.base.n_calls -= 1
+        self.n_calls = self.base.n_calls
         return val
 
     def gradient(self, theta: np.ndarray) -> np.ndarray:
-        p = len(theta)
-        g = np.zeros(p)
-        for i in range(p):
-            p_plus = theta.copy()
-            p_plus[i] += np.pi / 2
-            p_minus = theta.copy()
-            p_minus[i] -= np.pi / 2
-            g[i] = 0.5 * (self(p_plus) - self(p_minus))
+        g = self.base.gradient(theta)
+        self.n_calls = self.base.n_calls
         return g
 
     def cost_and_gradient(self, theta: np.ndarray) -> Tuple[float, np.ndarray]:
-        cost, g, _ = self.cost_gradient_and_diag_hessian(theta)
+        cost, g = self.base.cost_and_gradient(theta)
+        self.n_calls = self.base.n_calls
         return cost, g
 
     def cost_gradient_and_diag_hessian(
         self, theta: np.ndarray
     ) -> Tuple[float, np.ndarray, np.ndarray]:
-        p = len(theta)
-        cost = self(theta)
-        g = np.zeros(p)
-        hess = np.zeros(p)
-        for i in range(p):
-            tp = theta.copy()
-            tp[i] += np.pi / 2
-            tm = theta.copy()
-            tm[i] -= np.pi / 2
-            ev_plus = self(tp)
-            ev_minus = self(tm)
-            g[i] = 0.5 * (ev_plus - ev_minus)
-            hess[i] = 0.5 * (ev_plus + ev_minus - 2.0 * cost)
+        cost, g, hess = self.base.cost_gradient_and_diag_hessian(theta)
+        self.n_calls = self.base.n_calls
         return cost, g, hess
+
+    def statevector(self, theta: np.ndarray) -> np.ndarray:
+        """Return base statevector for compute-uncompute metric overlap circuits."""
+        sv = self._get_overlap_eval().statevector(theta)
+        self.base.n_calls += 1
+        self.n_calls = self.base.n_calls
+        return sv
+
+    def overlap_call(self, sv_base: np.ndarray, theta_shift: np.ndarray) -> float:
+        """Sample finite-shot overlap |<psi|psi'>|^2 ~ Binomial(n_shots, p) / n_shots."""
+        p_exact = self._get_overlap_eval().overlap_call(sv_base, theta_shift)
+        self.base.n_calls += 1
+        self.n_calls = self.base.n_calls
+        p_clip = float(np.clip(p_exact, 0.0, 1.0))
+        return float(self._rng.binomial(int(self.n_shots), p_clip) / float(self.n_shots))

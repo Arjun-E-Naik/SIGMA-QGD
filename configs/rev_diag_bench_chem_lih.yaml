@@ -1,0 +1,15 @@
+experiment: benchmark
+hamiltonian: lih
+n_qubits: 6
+reps: 3
+n_seeds: 20
+seed_offset: 0
+max_steps: 200
+workers: auto
+methods:
+- Diag-Hessian-Abs
+- Diag-Hessian-Sqrt
+baselines:
+  use_optimal_lrs: true
+lr_summary_file: lr_sweep_summary_rev_diag_lr_chem_lih.csv
+out_tag: rev_diag_bench_chem_lih

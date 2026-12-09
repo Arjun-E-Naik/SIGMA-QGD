@@ -1,0 +1,3 @@
+regime,n_seeds,n_qubits,pearson_Q_absH,spearman_Q_absH,pearson_Q_H2,spearman_Q_H2,diag_qfi_min,diag_qfi_max,diag_qfi_std,pearson_Q_QFI,spearman_Q_QFI,pearson_absH_QFI,spearman_absH_QFI
+TFIM 6q,5,6,0.4212,0.424,0.4083,0.424,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,5,6,0.3805,0.4058,0.3878,0.4058,0.25,0.25,0.0,nan,nan,nan,nan

@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-12-08T00:45:26.489668Z",
+  "git_sha": "unknown",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "packages": {
+    "pennylane": "0.45.1",
+    "numpy": "2.1.3",
+    "scipy": "1.16.3"
+  },
+  "backend": "CPU (lightning.qubit)",
+  "exact_energies": {
+    "tfim_12q": -12.762569151024076
+  },
+  "config": {
+    "experiment": "shot_noise",
+    "hamiltonian": "tfim",
+    "n_qubits": 12,
+    "reps": 3,
+    "n_seeds": 15,
+    "seed_offset": 0,
+    "max_steps": 200,
+    "shot_counts": [
+      100,
+      500,
+      1000,
+      5000,
+      10000
+    ],
+    "variance_repeats": 20,
+    "sigma_qgd": {
+      "eta_0": 0.05,
+      "multiplier": 0.5,
+      "lambda_reg": 0.005
+    },
+    "out_tag": "shot_noise_tfim_12q"
+  }
+}

@@ -35,13 +35,23 @@ except ImportError:
     LW = {"SIGMA-QGD v9.0": 2.5, "CMA-ES": 2.0}
 
 
+def _find_shot_cma_file(base_dir: str, candidates):
+    for sub in ("", "data"):
+        root = os.path.join(base_dir, sub) if sub else base_dir
+        for fn in candidates:
+            p = os.path.join(root, fn)
+            if os.path.exists(p):
+                return p
+    return os.path.join(base_dir, candidates[0])
+
+
 def load_shot_noise_data(base_dir="sigma_data/shot_noise_results"):
     """Load shot noise sweep data for TFIM and XXZ at 10q and 12q."""
     regimes = [
-        ("TFIM", 10, os.path.join(base_dir, "shot_noise_results_shotnoise_tfim_10q.csv")),
-        ("TFIM", 12, os.path.join(base_dir, "shot_noise_results_shotnoise_tfim_12q.csv")),
-        ("XXZ",  10, os.path.join(base_dir, "shot_noise_results_shotnoise_xxz_10q.csv")),
-        ("XXZ",  12, os.path.join(base_dir, "shot_noise_results_shotnoise_xxz_12q.csv")),
+        ("TFIM", 10, _find_shot_cma_file(base_dir, ["shot_noise_results_shot_noise_tfim_10q.csv", "shot_noise_results_shotnoise_tfim_10q.csv"])),
+        ("TFIM", 12, _find_shot_cma_file(base_dir, ["shot_noise_results_shot_noise_tfim_12q.csv", "shot_noise_results_shotnoise_tfim_12q.csv"])),
+        ("XXZ",  10, _find_shot_cma_file(base_dir, ["shot_noise_results_shot_noise_xxz_10q.csv",  "shot_noise_results_shotnoise_xxz_10q.csv"])),
+        ("XXZ",  12, _find_shot_cma_file(base_dir, ["shot_noise_results_shot_noise_xxz_12q.csv",  "shot_noise_results_shotnoise_xxz_12q.csv"])),
     ]
     data = {}
     for ham, nq, path in regimes:
@@ -66,10 +76,10 @@ def load_shot_noise_data(base_dir="sigma_data/shot_noise_results"):
 def load_cma_data(base_dir="sigma_data/sigma_cma_results"):
     """Load budget-matched CMA-ES vs SIGMA-QGD seed-level data."""
     regimes = [
-        ("TFIM", 10, 30, 12200, os.path.join(base_dir, "cma_vs_sigma_cma_both_10q_tfim.csv")),
-        ("TFIM", 12, 36, 14600, os.path.join(base_dir, "cma_vs_sigma_cma_both_12q_tfim.csv")),
-        ("XXZ",  10, 30, 12200, os.path.join(base_dir, "cma_vs_sigma_cma_both_10q_xxz.csv")),
-        ("XXZ",  12, 36, 14600, os.path.join(base_dir, "cma_vs_sigma_cma_both_12q_xxz.csv")),
+        ("TFIM", 10, 30, 12200, _find_shot_cma_file(base_dir, ["cma_vs_sigma_cma_sigma_tfim_10q.csv", "cma_vs_sigma_cma_both_10q_tfim.csv"])),
+        ("TFIM", 12, 36, 14600, _find_shot_cma_file(base_dir, ["cma_vs_sigma_cma_sigma_tfim_12q.csv", "cma_vs_sigma_cma_both_12q_tfim.csv"])),
+        ("XXZ",  10, 30, 12200, _find_shot_cma_file(base_dir, ["cma_vs_sigma_cma_sigma_xxz_10q.csv",  "cma_vs_sigma_cma_both_10q_xxz.csv"])),
+        ("XXZ",  12, 36, 14600, _find_shot_cma_file(base_dir, ["cma_vs_sigma_cma_sigma_xxz_12q.csv",  "cma_vs_sigma_cma_both_12q_xxz.csv"])),
     ]
     data = {}
     for ham, nq, p, circ, path in regimes:
@@ -142,9 +152,10 @@ def plot_consolidated_figure(shot_data, cma_data, out_pdf, out_png):
         y_means = [shot_map[s][0] for s in x_vals]
         y_stds = [shot_map[s][1] for s in x_vals]
 
-        # Plot error bar curve
+        # Plot error bar curve (clip lower bar to stay strictly positive on log axis)
+        lower_err = [min(m * 0.85, s) for m, s in zip(y_means, y_stds)]
         ax1.errorbar(
-            x_vals, y_means, yerr=y_stds,
+            x_vals, y_means, yerr=[lower_err, y_stds],
             color=st["color"], marker=st["marker"], linestyle=st["ls"],
             linewidth=2.0, capsize=4, capthick=1.2, markersize=6,
             label=st["label"], alpha=0.9
@@ -236,10 +247,57 @@ def plot_consolidated_figure(shot_data, cma_data, out_pdf, out_png):
     print(f"  [Saved Figure] -> {out_png}")
 
 
-def generate_consolidated_table(shot_data, cma_data, out_tex, out_csv, out_md):
+def load_shot_baselines(base_dir="sigma_data/shot_noise_results"):
+    """Load finite-shot baseline comparison (M=1024) for 10q TFIM & XXZ."""
+    regimes = [
+        ("TFIM 10q", _find_shot_cma_file(base_dir, ["shot_noise_baselines_shot_noise_baselines_tfim_10q.csv"])),
+        ("XXZ 10q",  _find_shot_cma_file(base_dir, ["shot_noise_baselines_shot_noise_baselines_xxz_10q.csv"])),
+    ]
+    data = {}
+    for label, path in regimes:
+        rows = []
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    rows.append({
+                        "method": row["method"],
+                        "gap_mean": float(row["gap_mean"]),
+                        "gap_std": float(row["gap_std"]),
+                        "circuits_mean": int(round(float(row["circuits_mean"]))),
+                        "p_value_holm": row["p_value_holm"],
+                        "direction": row["direction"],
+                    })
+        data[label] = rows
+    return data
+
+
+def load_variance_scaling(base_dir="sigma_data/shot_noise_results"):
+    """Load Theory G measurement variance scaling M * Var(g_t) for all 4 regimes."""
+    regimes = [
+        ("TFIM 10q", _find_shot_cma_file(base_dir, ["shot_variance_scaling_shot_noise_tfim_10q.csv"])),
+        ("TFIM 12q", _find_shot_cma_file(base_dir, ["shot_variance_scaling_shot_noise_tfim_12q.csv"])),
+        ("XXZ 10q",  _find_shot_cma_file(base_dir, ["shot_variance_scaling_shot_noise_xxz_10q.csv"])),
+        ("XXZ 12q",  _find_shot_cma_file(base_dir, ["shot_variance_scaling_shot_noise_xxz_12q.csv"])),
+    ]
+    data = {}
+    for label, path in regimes:
+        rows = {}
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    rows[int(row["n_shots"])] = {
+                        "mean_coord_var": float(row["mean_coord_var"]),
+                        "scaled_M_var": float(row["scaled_M_var"]),
+                        "mean_bias_norm": float(row["mean_bias_norm"]),
+                    }
+        data[label] = rows
+    return data
+
+
+def generate_consolidated_table(shot_data, cma_data, baseline_data, var_data, out_tex, out_csv, out_md):
     """
-    Generate unified LaTeX, Markdown, and CSV tables combining
-    both Shot-Noise Robustness and CMA-ES Benchmark.
+    Generate unified LaTeX, Markdown, and CSV tables combining Shot-Noise Scaling,
+    Budget-Matched CMA-ES, Finite-Shot Baselines (M=1024), and Theory G M*Var scaling.
     """
     # 1. Prepare Data for CMA-ES Comparison Table
     cma_rows = []
@@ -292,7 +350,7 @@ def generate_consolidated_table(shot_data, cma_data, out_tex, out_csv, out_md):
 \label{tab:shot_noise_cma_consolidated}
 \begin{tabular}{lcccc}
 \toprule
-\multicolumn{5}{c}{\textbf{Part I: SIGMA-QGD Finite-Shot Scaling ($|E(\theta^*) - E_0|$ in Hartree)}} \\
+\multicolumn{5}{c}{\textbf{Part I: SIGMA-QGD Finite-Shot Scaling ($|E(\theta^*) - E_0|$, $J=1$ units)}} \\
 \midrule
 \textbf{Shot Budget ($M$)} & \textbf{TFIM ($n=10$, $p=30$)} & \textbf{TFIM ($n=12$, $p=36$)} & \textbf{XXZ ($n=10$, $p=30$)} & \textbf{XXZ ($n=12$, $p=36$)} \\
 \midrule
@@ -341,6 +399,28 @@ def generate_consolidated_table(shot_data, cma_data, out_tex, out_csv, out_md):
     for cr in cma_rows:
         md_content += f"| {cr['regime']} | {cr['circuits']:,} | {cr['sigma_mean_std']} | {cr['cma_mean_std']} | {cr['p_val']} | {cr['advantage']} |\n"
 
+    if any(baseline_data.values()):
+        md_content += "\n### Part III: Finite-Shot Baseline Comparison ($M=1024$ Shots, 15 Seeds)\n\n"
+        md_content += "| Regime | Optimizer | Circuits | Gap Mean ± Std ($J=1$) | $p_{\\text{Holm}}$ vs. SIGMA | Direction |\n"
+        md_content += "| :--- | :--- | :---: | :---: | :---: | :--- |\n"
+        for reg_lbl, rows in baseline_data.items():
+            for r in rows:
+                md_content += (
+                    f"| {reg_lbl} | {r['method']} | {r['circuits_mean']:,} | "
+                    f"{r['gap_mean']:.4f} ± {r['gap_std']:.4f} | {r['p_value_holm']} | {r['direction']} |\n"
+                )
+
+    if any(var_data.values()):
+        md_content += "\n### Part IV: Theory G Measurement Variance Scaling ($M \\cdot \\mathrm{Var}$)\n\n"
+        md_content += "| Shot Budget ($M$) | TFIM 10q | TFIM 12q | XXZ 10q | XXZ 12q |\n"
+        md_content += "| :--- | :---: | :---: | :---: | :---: |\n"
+        for sb in [100, 500, 1000, 5000, 10000]:
+            vals = []
+            for reg_lbl in ["TFIM 10q", "TFIM 12q", "XXZ 10q", "XXZ 12q"]:
+                entry = var_data.get(reg_lbl, {}).get(sb)
+                vals.append(f"{entry['scaled_M_var']:.2f}" if entry else "---")
+            md_content += f"| {sb:,} shots | {' | '.join(vals)} |\n"
+
     with open(out_md, "w", encoding="utf-8") as f:
         f.write(md_content)
     print(f"  [Saved Table]  -> {out_md}")
@@ -356,8 +436,10 @@ def main():
     print("Generating Consolidated Shot-Noise & CMA-ES Figures and Tables...")
     print("="*70)
 
-    shot_data = load_shot_noise_data(base_shot_dir)
-    cma_data  = load_cma_data(base_cma_dir)
+    shot_data     = load_shot_noise_data(base_shot_dir)
+    cma_data      = load_cma_data(base_cma_dir)
+    baseline_data = load_shot_baselines(base_shot_dir)
+    var_data      = load_variance_scaling(base_shot_dir)
 
     out_pdf = os.path.join(figures_dir, "fig_shot_noise_cma_consolidated.pdf")
     out_png = os.path.join(figures_dir, "fig_shot_noise_cma_consolidated.png")
@@ -368,10 +450,13 @@ def main():
                             os.path.join(base_shot_dir, "fig_shot_noise_cma_consolidated.pdf"),
                             os.path.join(base_shot_dir, "fig_shot_noise_cma_consolidated.png"))
 
-    out_tex = os.path.join(base_shot_dir, "table_shot_noise_cma_consolidated.tex")
-    out_csv = os.path.join(base_shot_dir, "table_shot_noise_cma_consolidated.csv")
-    out_md  = os.path.join(base_shot_dir, "table_shot_noise_cma_consolidated.md")
-    generate_consolidated_table(shot_data, cma_data, out_tex, out_csv, out_md)
+    for target_dir in (base_shot_dir, figures_dir):
+        generate_consolidated_table(
+            shot_data, cma_data, baseline_data, var_data,
+            os.path.join(target_dir, "table_shot_noise_cma_consolidated.tex"),
+            os.path.join(target_dir, "table_shot_noise_cma_consolidated.csv"),
+            os.path.join(target_dir, "table_shot_noise_cma_consolidated.md"),
+        )
 
     print("="*70)
     print("Successfully generated all consolidated artifacts!")

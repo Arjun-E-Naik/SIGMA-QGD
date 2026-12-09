@@ -14,9 +14,9 @@ COLOURS = {
     "AdaBelief": "#1F77B4",
     "RMSProp": "#BCBD22",
     "Yogi": "#17BECF",
-    "H-QNG (Shi&Wang)": "#D62728",
-    "Hess-Mag": "#D62728",
     "Diag-Hessian": "#8C564B",
+    "Diag-Hessian-Abs": "#A569BD",
+    "Diag-Hessian-Sqrt": "#D35400",
     "CMA-ES": "#2CA02C",
 }
 
@@ -30,9 +30,9 @@ LINES = {
     "AdaBelief": "-.",
     "RMSProp": ":",
     "Yogi": "--",
-    "H-QNG (Shi&Wang)": "-.",
-    "Hess-Mag": "-.",
     "Diag-Hessian": "--",
+    "Diag-Hessian-Abs": "-.",
+    "Diag-Hessian-Sqrt": ":",
     "CMA-ES": "-",
 }
 
@@ -46,9 +46,9 @@ LW = {
     "AdaBelief": 1.8,
     "RMSProp": 1.5,
     "Yogi": 1.5,
-    "H-QNG (Shi&Wang)": 1.8,
-    "Hess-Mag": 1.8,
     "Diag-Hessian": 1.8,
+    "Diag-Hessian-Abs": 1.8,
+    "Diag-Hessian-Sqrt": 1.8,
     "CMA-ES": 2.0,
 }
 
@@ -62,9 +62,9 @@ MARKERS = {
     "AdaBelief": "P",
     "RMSProp": "s",
     "Yogi": "*",
-    "H-QNG (Shi&Wang)": "<",
-    "Hess-Mag": "<",
     "Diag-Hessian": "h",
+    "Diag-Hessian-Abs": "d",
+    "Diag-Hessian-Sqrt": "x",
     "CMA-ES": "o",
 }
 
@@ -74,9 +74,8 @@ LR_SWEEP_METHODS = [
     "AdaBelief",
     "RMSProp",
     "Yogi",
-    "H-QNG (Shi&Wang)",
-    "Hess-Mag",
     "Diag-Hessian",
+    "Diag-QNG",
 ]
 
 BENCHMARK_METHODS = [
@@ -89,7 +88,6 @@ BENCHMARK_METHODS = [
     "AdaBelief",
     "RMSProp",
     "Yogi",
-    "H-QNG (Shi&Wang)",
     "Diag-Hessian",
 ]
 
@@ -98,55 +96,97 @@ TOP2_BASELINE_SET = ["SIGMA-QGD v9.0", "Adam", "Diag-QNG"]
 DEFAULT_LR: float = 0.1
 DEFAULT_SEEDS: int = 20
 ABLATION_MAX_SEEDS: int = 15
+DEFAULT_SIGMA_MULTIPLIER: float = 0.5
+DEFAULT_SIGMA_LAMBDA_REG: float = 0.005
 
-OPTIMAL_LRS = {
-    "SIGMA-QGD v9.0": 0.1,
-    "Adam": 0.1,
-    "AdaBelief": 0.1,
-    "Yogi": 0.1,
-    "RMSProp": 0.01,
-    "Diag-Hessian": 0.1,
-    "H-QNG (Shi&Wang)": 0.001,
-    "Hess-Mag": 0.001,
-    "H-QNG": 0.001,
+# Tuned optimal learning rates from disjoint 15-seed LR sweeps (seed = 1000..1014)
+OPTIMAL_LRS_BY_REGIME = {
+    ("tfim", 10): {
+        "SIGMA-QGD v9.0": 0.1,
+        "Adam": 0.1,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.05,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.1,
+        "Diag-QNG": 0.1,
+    },
+    ("tfim", 12): {
+        "SIGMA-QGD v9.0": 0.05,
+        "Adam": 0.1,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.01,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.1,
+        "Diag-QNG": 0.1,
+    },
+    ("xxz", 10): {
+        "SIGMA-QGD v9.0": 0.1,
+        "Adam": 0.05,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.05,
+        "Yogi": 0.05,
+        "Diag-Hessian": 0.05,
+        "Diag-QNG": 0.05,
+    },
+    ("xxz", 12): {
+        "SIGMA-QGD v9.0": 0.05,
+        "Adam": 0.1,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.1,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.05,
+        "Diag-QNG": 0.05,
+    },
+    ("lih", 6): {
+        "SIGMA-QGD v9.0": 0.1,
+        "Adam": 0.1,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.1,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.1,
+        "Diag-QNG": 0.1,
+    },
+    ("h4", 8): {
+        "SIGMA-QGD v9.0": 0.1,
+        "Adam": 0.05,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.1,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.1,
+        "Diag-QNG": 0.1,
+    },
 }
 
+OPTIMAL_LRS = OPTIMAL_LRS_BY_REGIME[("tfim", 10)]
+
 OPTIMAL_LRS_BY_HAM = {
-    "tfim": {
-        "SIGMA-QGD v9.0": 0.1,
-        "Adam": 0.1,
-        "AdaBelief": 0.1,
-        "Yogi": 0.1,
-        "RMSProp": 0.01,
-        "Diag-Hessian": 0.1,
-        "H-QNG (Shi&Wang)": 0.001,
-        "Hess-Mag": 0.001,
-        "H-QNG": 0.001,
-    },
-    "xxz": {
-        "SIGMA-QGD v9.0": 0.1,
-        "Adam": 0.1,
-        "AdaBelief": 0.1,
-        "Yogi": 0.1,
-        "RMSProp": 0.05,
-        "Diag-Hessian": 0.1,
-        "H-QNG (Shi&Wang)": 0.001,
-        "Hess-Mag": 0.001,
-        "H-QNG": 0.001,
-    },
+    "tfim": OPTIMAL_LRS_BY_REGIME[("tfim", 10)],
+    "xxz": OPTIMAL_LRS_BY_REGIME[("xxz", 10)],
 }
 
 
 def get_optimal_lr(method_name: str, ham_type: str = "tfim", n_qubits: int = 10) -> float:
     """Return the tuned learning rate for a method given Hamiltonian and system size."""
-    s = str(ham_type).lower()
-    ht = "xxz" if ("xxz" in s or "heis" in s) else "tfim"
+    s = str(ham_type).lower().strip()
+    if "xxz" in s or "heis" in s:
+        ht = "xxz"
+    elif "lih" in s:
+        ht = "lih"
+    elif "h4" in s:
+        ht = "h4"
+    else:
+        ht = "tfim"
     nq = int(n_qubits)
 
-    if ht == "xxz" and nq == 12 and method_name == "AdaBelief":
-        return 0.01
+    if (ht, nq) in OPTIMAL_LRS_BY_REGIME and method_name in OPTIMAL_LRS_BY_REGIME[(ht, nq)]:
+        return OPTIMAL_LRS_BY_REGIME[(ht, nq)][method_name]
 
-    if ht in OPTIMAL_LRS_BY_HAM and method_name in OPTIMAL_LRS_BY_HAM[ht]:
-        return OPTIMAL_LRS_BY_HAM[ht][method_name]
+    if ht in ("lih", "h4"):
+        return OPTIMAL_LRS.get(method_name, DEFAULT_LR)
+
+    # For intermediate scaling sizes (e.g., n=6, 8), use the 10-qubit regime LRs
+    fallback_nq = 12 if nq >= 12 else 10
+    if (ht, fallback_nq) in OPTIMAL_LRS_BY_REGIME and method_name in OPTIMAL_LRS_BY_REGIME[(ht, fallback_nq)]:
+        return OPTIMAL_LRS_BY_REGIME[(ht, fallback_nq)][method_name]
 
     return OPTIMAL_LRS.get(method_name, DEFAULT_LR)

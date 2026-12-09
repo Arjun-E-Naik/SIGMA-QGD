@@ -132,13 +132,16 @@ def plot_efficiency(summary_t, exact_E_t, summary_x, exact_E_x,
     _set_rcparams()
     sfx = f"_{tag}" if tag else ""
     os.makedirs(figures_dir, exist_ok=True)
-    if not (summary_t and summary_x):
-        print("  [WARNING] fig4_efficiency requires both TFIM and XXZ — skipped")
+    panels = [(s, e, t) for s, e, t in [
+        (summary_t, exact_E_t, "TFIM"), (summary_x, exact_E_x, "XXZ")
+    ] if s is not None]
+    if not panels:
         return
 
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
-    for ax, (smry, exact, title) in zip(axes,
-            [(summary_t, exact_E_t, "TFIM"), (summary_x, exact_E_x, "XXZ")]):
+    fig, axes = plt.subplots(1, len(panels), figsize=(7 * len(panels), 6))
+    if len(panels) == 1:
+        axes = [axes]
+    for ax, (smry, exact, title) in zip(axes, panels):
         for name in COLOURS:
             if name not in smry:
                 continue
@@ -303,7 +306,7 @@ def plot_sensitivity_sweep(rows: List[dict], ham_name: str,
             axes, ["multiplier", "lambda_reg"],
             ["Multiplier $c$ (in $F_i = c\\sigma_i^2 + \\lambda_{\\mathrm{reg}}$)",
              "Regularization parameter $\\lambda_{\\mathrm{reg}}$"],
-            [1.0, 0.001]):
+            [1.0, 0.005]):
         sub = [r for r in rows if r["sweep"] == sweep_name]
         if not sub:
             continue

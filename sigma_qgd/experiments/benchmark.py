@@ -28,39 +28,122 @@ try:
     from ..core.device import make_device
     from ..core.evaluator import CostEvaluator
     from ..core.logging import ParameterLogger
+    from ..core.parallel import OptionalWorkerSpec, iter_parallel_tasks
     from ..optimizers.registry import get_optimizer, KNOWN_METHODS
-    from ..analysis.stats import wilcoxon_pairwise, holm_bonferroni_correction
-    from ..problems.hamiltonians import exact_gs
-    from ..style import DEFAULT_LR, DEFAULT_SEEDS, BENCHMARK_METHODS, TOP2_BASELINE_SET, get_optimal_lr, OPTIMAL_LRS
+    from ..analysis.stats import (
+        wilcoxon_pairwise, holm_bonferroni_correction, effect_size_summary,
+    )
+    from ..problems.hamiltonians import build_hamiltonian, exact_gs
+    from ..style import DEFAULT_LR, DEFAULT_SEEDS, BENCHMARK_METHODS, TOP2_BASELINE_SET, get_optimal_lr, OPTIMAL_LRS, DEFAULT_SIGMA_MULTIPLIER, DEFAULT_SIGMA_LAMBDA_REG
     from ..core.utils import get_initial_theta
 except ImportError:
     raise ImportError("Could not import required modules. Please install sigma-qgd first.")
 
 
-def resolve_optimizer_lr(name: str, ham_type: str, n_qubits: int, baseline_lr=None, use_optimal_lrs: bool = True) -> float:
-    """Resolve the exact optimal learning rate for a method given the Hamiltonian and system size.
-    Guarantees no mismatch when running both TFIM and XXZ at 10q and 12q:
-      - TFIM (all sizes): RMSProp=0.01, AdaBelief=0.1, Adam=0.1, Yogi=0.1, Diag-Hess=0.1, H-QNG=0.001
-      - XXZ 10 qubits:   RMSProp=0.05, AdaBelief=0.1, Adam=0.1, Yogi=0.1, Diag-Hess=0.1, H-QNG=0.001
-      - XXZ 12 qubits:   RMSProp=0.05, AdaBelief=0.01, Adam=0.1, Yogi=0.1, Diag-Hess=0.1, H-QNG=0.001
-      - SIGMA-QGD v9.0:  0.1 across all configurations
+def resolve_optimizer_lr(
+    name: str,
+    ham_type: str,
+    n_qubits: int,
+    baseline_lr=None,
+    use_optimal_lrs: bool = True,
+    sigma_kwargs: Optional[dict] = None,
+) -> float:
+    """
+    Resolve the learning rate for an optimizer given YAML overrides and regime defaults.
+    Priority:
+      1. sigma_kwargs['eta_0'] for SIGMA-QGD v9.0 (if explicitly specified in YAML)
+      2. baseline_lr dict (lr_by_method in YAML)
+      3. Tuned OPTIMAL_LRS_BY_REGIME via get_optimal_lr(name, ham_type, n_qubits)
+      4. Scalar baseline_lr (when use_optimal_lrs is False)
     """
     if name == "SIGMA-QGD v9.0":
-        return 0.1
+        if sigma_kwargs and "eta_0" in sigma_kwargs and sigma_kwargs["eta_0"] is not None:
+            return float(sigma_kwargs["eta_0"])
+        return get_optimal_lr(name, ham_type, n_qubits)
+
+    if isinstance(baseline_lr, dict):
+        s_ht = str(ham_type).lower()
+        if "xxz" in s_ht or "heis" in s_ht:
+            ht = "xxz"
+        elif "lih" in s_ht:
+            ht = "lih"
+        elif "h4" in s_ht:
+            ht = "h4"
+        else:
+            ht = "tfim"
+        if ht in baseline_lr and isinstance(baseline_lr[ht], dict) and name in baseline_lr[ht]:
+            return float(baseline_lr[ht][name])
+        if name in baseline_lr:
+            return float(baseline_lr[name])
 
     if use_optimal_lrs:
         return get_optimal_lr(name, ham_type, n_qubits)
 
-    if isinstance(baseline_lr, dict):
-        ht = "xxz" if ("xxz" in str(ham_type).lower() or "heis" in str(ham_type).lower()) else "tfim"
-        if ht in baseline_lr and isinstance(baseline_lr[ht], dict):
-            return baseline_lr[ht].get(name, get_optimal_lr(name, ht, n_qubits))
-        return baseline_lr.get(name, get_optimal_lr(name, ht, n_qubits))
-
-    if baseline_lr is not None and baseline_lr not in (DEFAULT_LR, 0.01, None):
-        return baseline_lr
+    if baseline_lr is not None and not isinstance(baseline_lr, dict):
+        return float(baseline_lr)
 
     return get_optimal_lr(name, ham_type, n_qubits)
+
+
+def _benchmark_seed_worker(task: dict) -> dict:
+    """Execute all benchmark optimizers for a single seed in an isolated worker."""
+    ham_type = task["ham_type"]
+    ham_name = task["ham_name"]
+    n_qubits = task["n_qubits"]
+    reps = task["reps"]
+    exact_E = task["exact_E"]
+    max_steps = task["max_steps"]
+    n_seeds = task["n_seeds"]
+    seed = task["seed"]
+    methods = task["methods"]
+    resolved_lrs = task["resolved_lrs"]
+    sigma_kwargs = task["sigma_kwargs"]
+
+    H = build_hamiltonian(ham_type, n_qubits)
+    theta0 = get_initial_theta(n_qubits * reps, seed)
+
+    seed_results = {}
+    seed_summaries = []
+    for name in methods:
+        cf = CostEvaluator(n_qubits, reps, H, exact_E=exact_E)
+        opt = get_optimizer(name)
+        run_kw = dict(
+            max_steps=max_steps,
+            ham_type=ham_type,
+            n_qubits=n_qubits,
+            reps=reps,
+            seed=seed,
+            n_seeds=n_seeds,
+            exact_E=exact_E,
+            method_name=name,
+        )
+        if opt.supports_lr:
+            if name == "SIGMA-QGD v9.0":
+                skw = dict(
+                    eta_0=resolved_lrs[name],
+                    multiplier=DEFAULT_SIGMA_MULTIPLIER,
+                    lambda_reg=DEFAULT_SIGMA_LAMBDA_REG,
+                )
+                skw.update(sigma_kwargs)
+                run_kw.update(skw)
+            else:
+                run_kw["lr"] = resolved_lrs[name]
+
+        result, _, _ = opt.run(cf, theta0.copy(), **run_kw)
+        final_gap = abs(result.energy_opt - exact_E)
+        seed_results[name] = result
+        seed_summaries.append(dict(
+            ham=ham_name, method=name, seed=seed,
+            n_qubits=n_qubits, n_seeds=n_seeds,
+            lr=resolved_lrs.get(name, "N/A"),
+            energy_opt=round(result.energy_opt, 6),
+            exact_E=round(exact_E, 6),
+            gap=round(final_gap, 6),
+            n_circuits=result.n_circuits,
+            n_steps=result.n_steps,
+            wall_time=round(result.wall_time, 3),
+        ))
+    return {"seed": seed, "results": seed_results, "summaries": seed_summaries}
 
 
 def run_benchmark(
@@ -72,6 +155,7 @@ def run_benchmark(
     results_dir: str,
     tag: str = "",
     n_seeds: int = DEFAULT_SEEDS,
+    seed_offset: int = 0,
     max_steps: int = 200,
     methods: Optional[List[str]] = None,
     sigma_kwargs: Optional[dict] = None,
@@ -79,6 +163,7 @@ def run_benchmark(
     use_optimal_lrs: bool = True,
     logger: Optional[ParameterLogger] = None,
     device=None,
+    n_workers: OptionalWorkerSpec = 1,
 ) -> tuple:
     """
     Run all specified methods for n_seeds seeds and save results.
@@ -130,12 +215,14 @@ def run_benchmark(
     for name in methods:
         opt = get_optimizer(name)
         if opt.supports_lr:
-            m_lr = resolve_optimizer_lr(name, ham_type, n_qubits, baseline_lr, use_optimal_lrs)
+            m_lr = resolve_optimizer_lr(
+                name, ham_type, n_qubits, baseline_lr, use_optimal_lrs, sigma_kwargs=sigma_kwargs
+            )
             resolved_lrs[name] = m_lr
             if name == "SIGMA-QGD v9.0":
-                skw = dict(eta_0=m_lr, multiplier=1.0, lambda_reg=0.005)
+                skw = dict(eta_0=m_lr, multiplier=DEFAULT_SIGMA_MULTIPLIER, lambda_reg=DEFAULT_SIGMA_LAMBDA_REG)
                 skw.update(sigma_kwargs)
-                print(f"    ✓ {name:20s}: lr = {m_lr:<6} (c={skw.get('multiplier', 1.0)}, λ_reg={skw.get('lambda_reg', 0.005)})")
+                print(f"    ✓ {name:20s}: lr = {m_lr:<6} (c={skw.get('multiplier', DEFAULT_SIGMA_MULTIPLIER)}, λ_reg={skw.get('lambda_reg', DEFAULT_SIGMA_LAMBDA_REG)})")
             else:
                 print(f"    ✓ {name:20s}: lr = {m_lr:<6} [Optimal for {ham_type.upper()} {n_qubits}q]")
         else:
@@ -147,54 +234,84 @@ def run_benchmark(
     run_summaries = []
     n_params = n_qubits * reps
 
-    for seed in range(n_seeds):
-        theta0 = get_initial_theta(n_params, seed)
-        print(f"\n  Seed {seed}  |theta0|={np.linalg.norm(theta0):.3f}")
+    use_parallel = str(n_workers).lower() not in ("1", "none") if n_workers is not None else False
+    if use_parallel and n_seeds > 1:
+        tasks = [
+            {
+                "ham_type": ham_type,
+                "ham_name": ham_name,
+                "n_qubits": n_qubits,
+                "reps": reps,
+                "exact_E": exact_E,
+                "max_steps": max_steps,
+                "n_seeds": n_seeds,
+                "seed": seed_offset + i_s,
+                "methods": methods,
+                "resolved_lrs": resolved_lrs,
+                "sigma_kwargs": sigma_kwargs,
+            }
+            for i_s in range(n_seeds)
+        ]
+        completed = {}
+        for _, out in iter_parallel_tasks(_benchmark_seed_worker, tasks, n_workers=n_workers):
+            completed[out["seed"]] = out
+        for i_s in range(n_seeds):
+            out = completed[seed_offset + i_s]
+            for name in methods:
+                all_res[name].append(out["results"][name])
+            run_summaries.extend(out["summaries"])
+    else:
+        for i_s in range(n_seeds):
+            seed = seed_offset + i_s
+            theta0 = get_initial_theta(n_params, seed)
+            print(f"\n  Seed {seed}  |theta0|={np.linalg.norm(theta0):.3f}")
 
-        for name in methods:
-            cf  = CostEvaluator(n_qubits, reps, H, device=device, exact_E=exact_E)
-            opt = get_optimizer(name)
+            for name in methods:
+                cf = CostEvaluator(n_qubits, reps, H, device=device, exact_E=exact_E)
+                opt = get_optimizer(name)
 
-            # Build kwargs for this optimizer
-            run_kw = dict(
-                max_steps=max_steps,
-                ham_type=ham_type,
-                n_qubits=n_qubits,
-                reps=reps,
-                seed=seed,
-                n_seeds=n_seeds,
-                exact_E=exact_E,
-                method_name=name,
-            )
-            if opt.supports_lr:
-                if name == "SIGMA-QGD v9.0":
-                    skw = dict(eta_0=resolved_lrs[name], multiplier=1.0, lambda_reg=0.005)
-                    skw.update(sigma_kwargs)
-                    run_kw.update(skw)
-                else:
-                    run_kw["lr"] = resolved_lrs[name]
+                # Build kwargs for this optimizer
+                run_kw = dict(
+                    max_steps=max_steps,
+                    ham_type=ham_type,
+                    n_qubits=n_qubits,
+                    reps=reps,
+                    seed=seed,
+                    n_seeds=n_seeds,
+                    exact_E=exact_E,
+                    method_name=name,
+                )
+                if opt.supports_lr:
+                    if name == "SIGMA-QGD v9.0":
+                        skw = dict(eta_0=resolved_lrs[name], multiplier=DEFAULT_SIGMA_MULTIPLIER, lambda_reg=DEFAULT_SIGMA_LAMBDA_REG)
+                        skw.update(sigma_kwargs)
+                        run_kw.update(skw)
+                    else:
+                        run_kw["lr"] = resolved_lrs[name]
 
-            result, recs, _ = opt.run(cf, theta0.copy(), **run_kw)
+                result, recs, _ = opt.run(cf, theta0.copy(), **run_kw)
 
-            final_gap = abs(result.energy_opt - exact_E)
-            if recs and logger:
-                logger.finalise_run(recs, final_gap, result.n_steps)
-            all_res[name].append(result)
+                final_gap = abs(result.energy_opt - exact_E)
+                if recs and logger:
+                    logger.finalise_run(recs, final_gap, result.n_steps)
+                all_res[name].append(result)
 
-            run_summaries.append(dict(
-                ham=ham_name, method=name, seed=seed,
-                n_qubits=n_qubits, n_seeds=n_seeds,
-                lr=resolved_lrs.get(name, "N/A"),
-                energy_opt=round(result.energy_opt, 6),
-                exact_E=round(exact_E, 6),
-                gap=round(final_gap, 6),
-                n_circuits=result.n_circuits,
-                n_steps=result.n_steps,
-                wall_time=round(result.wall_time, 3),
-            ))
+                run_summaries.append(dict(
+                    ham=ham_name, method=name, seed=seed,
+                    n_qubits=n_qubits, n_seeds=n_seeds,
+                    lr=resolved_lrs.get(name, "N/A"),
+                    energy_opt=round(result.energy_opt, 6),
+                    exact_E=round(exact_E, 6),
+                    gap=round(final_gap, 6),
+                    n_circuits=result.n_circuits,
+                    n_steps=result.n_steps,
+                    wall_time=round(result.wall_time, 3),
+                ))
 
     if logger:
         logger.run_summary_csv(run_summaries, tag=tag)
+    else:
+        _save_run_summary_csv(run_summaries, results_dir, sfx)
 
     # Aggregate summary
     summary = {}
@@ -219,7 +336,7 @@ def run_benchmark(
 
     _save_benchmark_csv(summary, exact_E, ham_name, n_seeds, n_qubits,
                         results_dir, sfx)
-    _save_run_summary_csv(run_summaries, results_dir, sfx)
+    _save_trajectories_npz(all_res, ham_type, n_qubits, results_dir, sfx)
     _run_and_save_significance_tests(all_res, exact_E, ham_name, n_qubits,
                                      n_seeds, results_dir, sfx)
     _print_results_table(summary, exact_E, ham_name, n_seeds, n_qubits)
@@ -255,19 +372,60 @@ def _save_benchmark_csv(summary, exact_E, ham_name, n_seeds, n_qubits,
 def _save_run_summary_csv(summaries, results_dir, sfx):
     if not summaries:
         return
-    path = os.path.join(results_dir, f"run_summary{sfx}.csv")
-    current_hams = {str(r.get("ham", "")) for r in summaries}
+    path = os.path.join(results_dir, f"run_summaries{sfx}.csv")
+    current_regimes = {(str(r.get("ham", "")), str(r.get("n_qubits", ""))) for r in summaries}
     preserved = []
     if os.path.exists(path):
-        with open(path, newline="") as f:
+        with open(path, newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
-                if str(row.get("ham", "")) not in current_hams:
+                reg = (str(row.get("ham", "")), str(row.get("n_qubits", "")))
+                if reg not in current_regimes:
                     preserved.append(row)
     all_rows = preserved + summaries
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(summaries[0].keys()))
         w.writeheader(); w.writerows(all_rows)
-    print(f"  [Benchmark] Run summary → {path}")
+    print(f"  [Benchmark] Run summaries -> {path}")
+
+
+def _save_trajectories_npz(all_res, ham_type, n_qubits, results_dir, sfx):
+    """Persist per-seed convergence trajectories, merging across regimes sharing a tag."""
+    payload = {}
+    path = os.path.join(results_dir, f"trajectories{sfx}.npz")
+    if os.path.exists(path):
+        try:
+            with np.load(path) as existing:
+                for k in existing.files:
+                    payload[k] = existing[k]
+        except Exception:
+            pass
+
+    prefix = f"{ham_type}_{n_qubits}q__"
+    for k in [k for k in list(payload.keys()) if k.startswith(prefix)]:
+        del payload[k]
+
+    added = False
+    for name, res_list in all_res.items():
+        if not res_list:
+            continue
+        safe_m = (name.replace(" ", "_").replace("(", "").replace(")", "")
+                  .replace("&", "").replace(".", ""))
+        min_len = min(len(r.energy_hist) for r in res_list)
+        if min_len == 0:
+            continue
+        payload[f"{prefix}{safe_m}__energy"] = np.array(
+            [r.energy_hist[:min_len] for r in res_list], dtype=float
+        )
+        payload[f"{prefix}{safe_m}__gnorm"] = np.array(
+            [r.gnorm_hist[:min_len] for r in res_list], dtype=float
+        )
+        payload[f"{prefix}{safe_m}__circuits"] = np.array(
+            [np.cumsum(r.circuits_hist[:min_len]) for r in res_list], dtype=float
+        )
+        added = True
+    if added:
+        np.savez_compressed(path, **payload)
+        print(f"  [Benchmark] Trajectories -> {path}")
 
 
 def _run_and_save_significance_tests(all_res, exact_E, ham_name, n_qubits,
@@ -278,16 +436,23 @@ def _run_and_save_significance_tests(all_res, exact_E, ham_name, n_qubits,
     sigma_gaps = [abs(r.energy_opt - exact_E) for r in all_res[sigma_key]]
     rows = []
     raw_pvals = []
-    names_for_correction = []
     for name, res_list in all_res.items():
         if name == sigma_key or not res_list:
             continue
         base_gaps = [abs(r.energy_opt - exact_E) for r in res_list]
         result = wilcoxon_pairwise(sigma_gaps, base_gaps, name)
+        eff = effect_size_summary(sigma_gaps, base_gaps, name)
         if result:
-            rows.append({**result, "ham": ham_name, "n_qubits": n_qubits, "n_seeds": n_seeds})
+            rows.append({
+                **result,
+                "cohens_d": eff.get("cohens_d"),
+                "ci_95_lo": eff.get("ci_95_lo"),
+                "ci_95_hi": eff.get("ci_95_hi"),
+                "ham": ham_name,
+                "n_qubits": n_qubits,
+                "n_seeds": n_seeds,
+            })
             raw_pvals.append(result["p_value"])
-            names_for_correction.append(name)
 
     # Holm-Bonferroni step-down correction
     if raw_pvals:
@@ -299,14 +464,19 @@ def _run_and_save_significance_tests(all_res, exact_E, ham_name, n_qubits,
         return
     path = os.path.join(results_dir, f"significance_tests{sfx}.csv")
     fields = ["ham", "baseline", "n_qubits", "n_seeds", "statistic",
-              "p_value", "p_value_holm", "mean_diff", "n", "direction"]
-    write_header = not os.path.exists(path)
-    with open(path, "a", newline="") as f:
+              "p_value", "p_value_holm", "mean_diff", "cohens_d",
+              "ci_95_lo", "ci_95_hi", "n", "direction"]
+    preserved = []
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f):
+                if str(row.get("ham", "")) != ham_name:
+                    preserved.append(row)
+    with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
-        if write_header:
-            w.writeheader()
-        w.writerows(rows)
-    print(f"  [Significance] Saved (with Holm correction) → {path}")
+        w.writeheader()
+        w.writerows(preserved + rows)
+    print(f"  [Significance] Saved (with Holm + Cohen's d + 95% CI) -> {path}")
 
 
 def _print_results_table(summary, exact_E, ham_name, n_seeds, n_qubits):

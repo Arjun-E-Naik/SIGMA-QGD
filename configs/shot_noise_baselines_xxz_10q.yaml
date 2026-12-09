@@ -1,0 +1,26 @@
+# Finite-shot baseline comparison (M=1024 shots, 15 seeds, parallel): XXZ 10q
+experiment: shot_noise_baselines
+hamiltonian: xxz
+n_qubits: 10
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+n_shots: 1024
+workers: auto
+methods:
+- SIGMA-QGD v9.0
+- Adam
+- AdaBelief
+- Diag-QNG
+sigma_qgd:
+  eta_0: 0.1
+  multiplier: 0.5
+  lambda_reg: 0.005
+baselines:
+  use_optimal_lrs: true
+  lr_by_method:
+    Adam: 0.05
+    AdaBelief: 0.1
+    Diag-QNG: 0.05
+out_tag: shot_noise_baselines_xxz_10q

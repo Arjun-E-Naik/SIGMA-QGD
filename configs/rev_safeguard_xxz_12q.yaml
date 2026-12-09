@@ -1,0 +1,19 @@
+experiment: benchmark
+hamiltonian: xxz
+n_qubits: 12
+reps: 3
+n_seeds: 15
+seed_offset: 0
+max_steps: 200
+workers: auto
+methods:
+- SIGMA-QGD v9.0
+sigma_qgd:
+  eta_0: 0.05
+  multiplier: 0.5
+  lambda_reg: 0.005
+  use_restarts: false
+  descent_safeguard: true
+baselines:
+  use_optimal_lrs: false
+out_tag: rev_safeguard_xxz_12q

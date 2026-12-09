@@ -1,0 +1,17 @@
+% Consolidated Theoretical Diagnostics Table (Experiments B, C, D)
+\begin{table*}[htbp]
+\centering
+\small
+\caption{Empirical audit of Theoretical Propositions A--F across 200-step SIGMA-QGD trajectories ($N=15$ seeds per regime, $c=0.5$, $\lambda_{\mathrm{reg}}=0.005$). Columns report: raw log-Pearson $r(\log\hat{\sigma}_i^2, \log|H_{ii}|)$, normalized curvature Spearman $\rho(Q_i, |H_{ii}|)$ where $Q_i=\hat{\sigma}_i^2/\mathrm{Var}[\theta_i]$, log-OLS $R^2$, matrix covariance error $\|\Sigma_g - H\Sigma_\theta H^\top\|_F / \|\Sigma_g\|_F$, off-diagonal Hessian coupling ratio, grouped Welford within-window share ($S_{\mathrm{within}}/S_{\mathrm{total}}$ at $w=20$, identity error $<10^{-15}$), post-warmup positive descent margin rate ($\gamma_t > 0$), and clipping activation rate.}
+\label{tab:hessian_corr_consolidated}
+\begin{tabular}{llcccccccc}
+\toprule
+\textbf{Model} & \textbf{Size} & $r_{\log}$ & $\rho(Q_i,|H_{ii}|)$ & OLS $R^2$ & $\epsilon_{\mathrm{cov}}$ & Off-Diag. & $S_{\mathrm{within}}/S_{\mathrm{total}}$ & $\gamma_t>0$ (\%) & Clip (\%) \\
+\midrule
+TFIM & 10q ($p=30$) & $0.545$ & $0.564$ & $0.887$ & $0.32$ & $6.8\times$ & $99.1\%$ & $99.88\%$ & $0.07\%$ \\
+TFIM & 12q ($p=36$) & $0.594$ & $0.607$ & $0.802$ & $0.57$ & $3.3\times$ & $92.4\%$ & $99.79\%$ & $0.07\%$ \\
+XXZ & 10q ($p=30$) & $0.394$ & $0.314$ & $0.588$ & $1.31$ & $7.4\times$ & $79.2\%$ & $99.38\%$ & $0.07\%$ \\
+XXZ & 12q ($p=36$) & $0.423$ & $-0.095$ & $0.635$ & $3.83$ & $21.5\times$ & $54.6\%$ & $99.01\%$ & $0.10\%$ \\
+\bottomrule
+\end{tabular}
+\end{table*}

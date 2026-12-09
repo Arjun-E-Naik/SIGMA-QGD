@@ -1,0 +1,3 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+Diag-Hessian-Abs,0.2,0.100755,0.065292,"LiH (STO-3G, 6q)",6,15
+Diag-Hessian-Sqrt,0.1,0.107916,0.067472,"LiH (STO-3G, 6q)",6,15

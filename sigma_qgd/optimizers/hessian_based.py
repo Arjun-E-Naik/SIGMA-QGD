@@ -17,18 +17,27 @@ except ImportError:
     raise ImportError("Failed to import BaseOptimizer or core modules.")
 
 
-class DiagHessian(BaseOptimizer):
+class _DiagHessianBase(BaseOptimizer):
     """
-    Diagonal Newton step with Levenberg-Marquardt positivity safeguard.
-
-    F_i = h_ii + λ   if h_ii > 0
-        = λ          otherwise
-
-    References: Levenberg (1944); Marquardt (1963); Wierichs et al. (2022).
+    Shared diagonal Hessian optimizer base using exact parameter-shift
+    second derivatives evaluated in the same 2p+1 circuit budget per step.
     """
 
     supports_lr = True
     default_lr = DEFAULT_LR
+    method_label = "Diag-Hessian"
+    default_lambda_reg = 0.001
+    precond_mode = "pos"
+
+    @staticmethod
+    def _preconditioner(hess_diag: np.ndarray, lambda_reg: float, mode: str) -> np.ndarray:
+        if mode == "pos":
+            return np.where(hess_diag > 0.0, hess_diag + lambda_reg, lambda_reg)
+        if mode == "abs":
+            return np.abs(hess_diag) + lambda_reg
+        if mode == "sqrt":
+            return np.sqrt(hess_diag ** 2 + lambda_reg ** 2)
+        raise ValueError(f"Unknown diagonal Hessian mode: {mode!r}")
 
     def run(
         self,
@@ -36,9 +45,10 @@ class DiagHessian(BaseOptimizer):
         theta_init,
         max_steps: int = 200,
         lr: float = DEFAULT_LR,
-        lambda_reg: float = 0.001,
+        lambda_reg: float | None = None,
         **kwargs,
     ) -> tuple:
+        reg = float(self.default_lambda_reg if lambda_reg is None else lambda_reg)
         theta = theta_init.copy()
         p = len(theta)
         best_e = np.inf
@@ -47,7 +57,7 @@ class DiagHessian(BaseOptimizer):
         gh = []
         ch = []
         t0 = time.time()
-        rep = self._create_progress_reporter(cost_fn, max_steps, kwargs, default_desc="Diag-Hessian")
+        rep = self._create_progress_reporter(cost_fn, max_steps, kwargs, default_desc=self.method_label)
 
         for t in range(1, max_steps + 1):
             cost, g, hess_diag = cost_fn.cost_gradient_and_diag_hessian(theta)
@@ -56,7 +66,7 @@ class DiagHessian(BaseOptimizer):
                 best_e = cost
                 best_theta = theta.copy()
 
-            F_diag = np.where(hess_diag > 0.0, hess_diag + lambda_reg, lambda_reg)
+            F_diag = self._preconditioner(hess_diag, reg, self.precond_mode)
             d = g / F_diag
             theta -= lr * d
 
@@ -71,7 +81,7 @@ class DiagHessian(BaseOptimizer):
 
         rep.finish(final_energy=best_e, final_theta=best_theta, circuits=cost_fn.n_calls, steps=len(eh))
         result = Result(
-            "Diag-Hessian",
+            self.method_label,
             best_e,
             eh,
             gh,
@@ -82,3 +92,36 @@ class DiagHessian(BaseOptimizer):
             best_theta=best_theta.copy(),
         )
         return result, [], best_theta
+
+
+class DiagHessian(_DiagHessianBase):
+    """
+    Diagonal Newton step with Levenberg-Marquardt positive-curvature damping:
+        F_i = max(h_ii, 0) + lambda_reg (default lambda_reg=0.001).
+    """
+
+    method_label = "Diag-Hessian"
+    default_lambda_reg = 0.001
+    precond_mode = "pos"
+
+
+class DiagHessianAbs(_DiagHessianBase):
+    """
+    Magnitude-regularized diagonal Hessian preconditioner (Dauphin-style abs damping):
+        F_i = |h_ii| + lambda_reg (default lambda_reg=0.005).
+    """
+
+    method_label = "Diag-Hessian-Abs"
+    default_lambda_reg = 0.005
+    precond_mode = "abs"
+
+
+class DiagHessianSqrt(_DiagHessianBase):
+    """
+    Smooth quadratic-regularized diagonal Hessian preconditioner:
+        F_i = sqrt(h_ii^2 + lambda_reg^2) (default lambda_reg=0.005).
+    """
+
+    method_label = "Diag-Hessian-Sqrt"
+    default_lambda_reg = 0.005
+    precond_mode = "sqrt"

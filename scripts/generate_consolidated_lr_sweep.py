@@ -1,6 +1,6 @@
 """
 Generate publication-quality consolidated Learning Rate (LR) sweep figure and table
-combining TFIM 10q (10 seeds), TFIM 12q (5 seeds), XXZ 10q (10 seeds), and XXZ 12q (5 seeds) into:
+combining TFIM 10q, TFIM 12q, XXZ 10q, and XXZ 12q (15 disjoint seeds each) into:
   1. A single 2x2 publication figure (PDF + PNG at 300 DPI)
   2. A single clean LaTeX / Markdown / CSV table
 
@@ -25,8 +25,8 @@ except Exception:
         "AdaBelief":      "#1F77B4",
         "RMSProp":        "#BCBD22",
         "Yogi":           "#17BECF",
-        "H-QNG (Shi&Wang)":"#D62728",
         "Diag-Hessian":   "#8C564B",
+        "Diag-QNG":       "#6A0DAD",
     }
     LINES = {
         "SIGMA-QGD v9.0": "-",
@@ -34,8 +34,8 @@ except Exception:
         "AdaBelief": "-.",
         "RMSProp": ":",
         "Yogi": "--",
-        "H-QNG (Shi&Wang)": "-.",
         "Diag-Hessian": "--",
+        "Diag-QNG": "-",
     }
     MARKERS = {
         "SIGMA-QGD v9.0": "D",
@@ -43,8 +43,8 @@ except Exception:
         "AdaBelief": "P",
         "RMSProp": "s",
         "Yogi": "*",
-        "H-QNG (Shi&Wang)": "<",
         "Diag-Hessian": "h",
+        "Diag-QNG": "^",
     }
     LW = {
         "SIGMA-QGD v9.0": 2.5,
@@ -52,8 +52,8 @@ except Exception:
         "AdaBelief": 1.8,
         "RMSProp": 1.5,
         "Yogi": 1.5,
-        "H-QNG (Shi&Wang)": 1.8,
         "Diag-Hessian": 1.8,
+        "Diag-QNG": 2.0,
     }
 
 
@@ -62,7 +62,6 @@ def find_data_file(data_dir, filename_pattern):
     candidates = [
         os.path.join(data_dir, filename_pattern),
         os.path.join("sigma_data", "lr_sweep_results", filename_pattern),
-        os.path.join("sigma_results", "lr_sweep_results", filename_pattern),
     ]
     for c in candidates:
         if os.path.exists(c):
@@ -119,10 +118,10 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
     x12_data, x12_seeds, _, _ = load_detail_csv(f_x12)
 
     datasets = [
-        ("TFIM 10-Qubit", t10_data, t10_seeds, "(a) TFIM 10-Qubit ($N=10$ seeds)", True),
-        ("TFIM 12-Qubit", t12_data, t12_seeds, "(b) TFIM 12-Qubit ($N=5$ seeds)", True),
-        ("XXZ 10-Qubit",  x10_data, x10_seeds, "(c) XXZ 10-Qubit ($N=10$ seeds)", False),
-        ("XXZ 12-Qubit",  x12_data, x12_seeds, "(d) XXZ 12-Qubit ($N=5$ seeds)", False),
+        ("TFIM 10-Qubit", t10_data, t10_seeds, f"(a) TFIM 10-Qubit ($N={t10_seeds}$ seeds)", True),
+        ("TFIM 12-Qubit", t12_data, t12_seeds, f"(b) TFIM 12-Qubit ($N={t12_seeds}$ seeds)", True),
+        ("XXZ 10-Qubit",  x10_data, x10_seeds, f"(c) XXZ 10-Qubit ($N={x10_seeds}$ seeds)", False),
+        ("XXZ 12-Qubit",  x12_data, x12_seeds, f"(d) XXZ 12-Qubit ($N={x12_seeds}$ seeds)", False),
     ]
 
     method_order = [
@@ -132,7 +131,7 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
         "Yogi",
         "RMSProp",
         "Diag-Hessian",
-        "H-QNG (Shi&Wang)",
+        "Diag-QNG",
     ]
 
     lr_grid = [0.001, 0.005, 0.01, 0.05, 0.1]
@@ -174,7 +173,7 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
             lw     = LW.get(m, 1.8)
 
             # Plot curve with errorbars
-            lbl_lr = "H-QNG" if "H-QNG" in m else ("SIGMA-QGD" if "SIGMA" in m else m)
+            lbl_lr = "SIGMA-QGD" if "SIGMA" in m else m
             line = ax.errorbar(
                 lr_grid, means, yerr=stds,
                 fmt=f"{ls}{marker}", color=color, lw=lw,
@@ -263,10 +262,10 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
         w = csv.writer(f)
         w.writerow([
             "Method",
-            "TFIM 10q (10s) Best LR", "TFIM 10q Gap Mean", "TFIM 10q Gap Std",
-            "TFIM 12q (5s) Best LR",  "TFIM 12q Gap Mean", "TFIM 12q Gap Std",
-            "XXZ 10q (10s) Best LR",  "XXZ 10q Gap Mean",  "XXZ 10q Gap Std",
-            "XXZ 12q (5s) Best LR",   "XXZ 12q Gap Mean",   "XXZ 12q Gap Std",
+            f"TFIM 10q ({t10_seeds}s) Best LR", "TFIM 10q Gap Mean", "TFIM 10q Gap Std",
+            f"TFIM 12q ({t12_seeds}s) Best LR", "TFIM 12q Gap Mean", "TFIM 12q Gap Std",
+            f"XXZ 10q ({x10_seeds}s) Best LR",  "XXZ 10q Gap Mean",  "XXZ 10q Gap Std",
+            f"XXZ 12q ({x12_seeds}s) Best LR",  "XXZ 12q Gap Mean",  "XXZ 12q Gap Std",
         ])
         for m in method_order:
             t10 = table_data[m]["TFIM 10-Qubit"]
@@ -286,10 +285,10 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
     md_path = os.path.join(out_dir, "table_lr_sweep_consolidated.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("# Consolidated Learning Rate Sweep Summary\n\n")
-        f.write("| Method | TFIM 10q (10 seeds) $\\eta^*$ | TFIM 10q $\\Delta E$ | "
-                "TFIM 12q (5 seeds) $\\eta^*$ | TFIM 12q $\\Delta E$ | "
-                "XXZ 10q (10 seeds) $\\eta^*$ | XXZ 10q $\\Delta E$ | "
-                "XXZ 12q (5 seeds) $\\eta^*$ | XXZ 12q $\\Delta E$ |\n")
+        f.write(f"| Method | TFIM 10q ({t10_seeds} seeds) $\\eta^*$ | TFIM 10q $\\Delta E$ | "
+                f"TFIM 12q ({t12_seeds} seeds) $\\eta^*$ | TFIM 12q $\\Delta E$ | "
+                f"XXZ 10q ({x10_seeds} seeds) $\\eta^*$ | XXZ 10q $\\Delta E$ | "
+                f"XXZ 12q ({x12_seeds} seeds) $\\eta^*$ | XXZ 12q $\\Delta E$ |\n")
         f.write("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n")
         for m in method_order:
             t10 = table_data[m]["TFIM 10-Qubit"]
@@ -298,7 +297,7 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
             x12 = table_data[m]["XXZ 12-Qubit"]
             
             is_sigma = (m == "SIGMA-QGD v9.0")
-            disp_m = "SIGMA-QGD" if is_sigma else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
+            disp_m = "SIGMA-QGD" if is_sigma else m
             fmt = "**{}**" if is_sigma else "{}"
             f.write(f"| {fmt.format(disp_m)} "
                     f"| {t10[0]} | {fmt.format(f'{t10[1]:.4f} +/- {t10[2]:.4f}')} "
@@ -314,19 +313,18 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
         f.write("\\begin{table*}[htbp]\n")
         f.write("\\centering\n")
         f.write("\\small\n")
-        f.write("\\caption{Predeclared learning rate sweep results across 7 gradient-based optimizers ($200$ steps). "
-                "10-qubit experiments evaluated over $N=10$ independent random seeds; 12-qubit experiments evaluated over $N=5$ seeds. "
+        f.write(f"\\caption{{Disjoint learning rate sweep results across 7 gradient-based optimizers ($200$ steps, $N={t10_seeds}$ validation seeds $1000..1014$). "
                 "Reported values indicate the optimal step size $\\eta^*$ and resulting mean ground-state energy gap $\\Delta E \\pm \\sigma$.}\n")
         f.write("\\label{tab:lr_sweep_summary}\n")
         f.write("\\begin{tabular}{lcccccccc}\n")
         f.write("\\toprule\n")
         f.write("\\multirow{2}{*}{\\textbf{Method}} & "
-                "\\multicolumn{2}{c}{\\textbf{TFIM 10q ($N=10$)}} & "
-                "\\multicolumn{2}{c}{\\textbf{TFIM 12q ($N=5$)}} & "
-                "\\multicolumn{2}{c}{\\textbf{XXZ 10q ($N=10$)}} & "
-                "\\multicolumn{2}{c}{\\textbf{XXZ 12q ($N=5$)}} \\\\\n")
+                f"\\multicolumn{{2}}{{c}}{{\\textbf{{TFIM 10q ($N={t10_seeds}$)}}}} & "
+                f"\\multicolumn{{2}}{{c}}{{\\textbf{{TFIM 12q ($N={t12_seeds}$)}}}} & "
+                f"\\multicolumn{{2}}{{c}}{{\\textbf{{XXZ 10q ($N={x10_seeds}$)}}}} & "
+                f"\\multicolumn{{2}}{{c}}{{\\textbf{{XXZ 12q ($N={x12_seeds}$)}}}} \\\\\n")
         f.write("\\cmidrule(lr){2-3} \\cmidrule(lr){4-5} \\cmidrule(lr){6-7} \\cmidrule(lr){8-9}\n")
-        f.write("& $\\eta^*$ & $\\Delta E$ (Ha) & $\\eta^*$ & $\\Delta E$ (Ha) & $\\eta^*$ & $\\Delta E$ (Ha) & $\\eta^*$ & $\\Delta E$ (Ha) \\\\\n")
+        f.write("& $\\eta^*$ & $\\Delta E$ ($J=1$) & $\\eta^*$ & $\\Delta E$ ($J=1$) & $\\eta^*$ & $\\Delta E$ ($J=1$) & $\\eta^*$ & $\\Delta E$ ($J=1$) \\\\\n")
         f.write("\\midrule\n")
         for m in method_order:
             t10 = table_data[m]["TFIM 10-Qubit"]
@@ -341,7 +339,7 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
                     return f"\\textbf{{{lr}}} & \\textbf{{{s}}}"
                 return f"{lr} & {s}"
 
-            disp_m = "SIGMA-QGD" if m == "SIGMA-QGD v9.0" else ("H-QNG (Diagonal)" if "H-QNG" in m else m)
+            disp_m = "SIGMA-QGD" if m == "SIGMA-QGD v9.0" else m
             name_tex = disp_m.replace("&", "\\&")
             if m == "SIGMA-QGD v9.0":
                 name_tex = f"\\textbf{{{name_tex}}}"
@@ -360,5 +358,8 @@ def generate_consolidated_lr_sweep(data_dir: str, out_dir: str):
 
 if __name__ == "__main__":
     d_dir = sys.argv[1] if len(sys.argv) > 1 else "sigma_data/lr_sweep_results"
-    o_dir = sys.argv[2] if len(sys.argv) > 2 else d_dir
-    generate_consolidated_lr_sweep(d_dir, o_dir)
+    if len(sys.argv) > 2:
+        generate_consolidated_lr_sweep(d_dir, sys.argv[2])
+    else:
+        generate_consolidated_lr_sweep(d_dir, d_dir)
+        generate_consolidated_lr_sweep(d_dir, "figures")

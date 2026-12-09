@@ -1,0 +1,5 @@
+regime,n_seeds,seeds_with_neg,pos_pct_overall,neg_steps_total,gamma_min_overall,gamma_p01_pooled,gamma_p05_pooled,gamma_median_pooled,max_neg_streak,mean_neg_episode_len,csv_cross_check_err
+TFIM 10q,15,3,99.88,3,-17.8837,34.6401,53.4581,131.4954,1,1.0,4.981993271258034e-07
+TFIM 12q,15,3,99.79,5,-94.1425,39.8119,78.1804,343.3974,1,1.0,4.5673812110180734e-07
+XXZ 10q,15,5,99.38,15,-60.623,16.1807,31.3942,82.8417,3,1.36,4.722582396254893e-07
+XXZ 12q,15,11,99.01,24,-188.9372,1.4656,31.4475,251.149,3,1.14,4.993838160771702e-07

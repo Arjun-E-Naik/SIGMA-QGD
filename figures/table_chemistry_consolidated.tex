@@ -1,0 +1,27 @@
+% Consolidated Molecular Chemistry Benchmarks (LiH 6q and H4 8q)
+\begin{table}[htbp]
+\centering
+\small
+\caption{Molecular chemistry VQE benchmarks on LiH ($6$ qubits, $p=18$, $E_0=-7.863717$~Ha) and linear H$_4$ ($8$ qubits, $p=24$, $E_0=-2.166387$~Ha) across $N=20$ seeds ($200$ steps). Learning rates $\eta^*$ were selected on $15$ disjoint seeds ($1000$--$1014$).}
+\label{tab:chemistry_consolidated}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\multirow{2}{*}{\textbf{Optimizer}} & \multicolumn{4}{c}{\textbf{LiH (STO-3G, 6q)}} & \multicolumn{3}{c}{\textbf{Linear H$_4$ (STO-3G, 8q)}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-8}
+& $\eta^*$ & $\Delta E \pm \sigma$ & $<1.6$ mHa & $p_{\text{Holm}}$ & $\eta^*$ & $\Delta E \pm \sigma$ & $p_{\text{Holm}}$ \\
+\midrule
+\textbf{SIGMA-QGD} & 0.1 & 0.0969 $\pm$ 0.0934 & 8/20 & --- & 0.1 & 0.3348 $\pm$ 0.2684 & --- \\
+Adam & 0.1 & 0.1293 $\pm$ 0.0726 & 4/20 & 0.4216 & 0.05 & 0.4279 $\pm$ 0.2925 & 1.0000 \\
+COBYLA & N/A & 0.1559 $\pm$ 0.0324 & 0/20 & 0.1031 & N/A & 0.6533 $\pm$ 0.2422 & 0.0029 \\
+SPSA & N/A & 0.9295 $\pm$ 0.0385 & 0/20 & $< 10^{-4}$ & N/A & 2.1558 $\pm$ 0.3243 & $< 10^{-4}$ \\
+Diag-QNG & 0.1 & 0.1625 $\pm$ 0.0248 & 0/20 & 0.0447 & 0.1 & 0.7449 $\pm$ 0.2179 & 0.0012 \\
+QN-SPSA & N/A & 0.3607 $\pm$ 0.0662 & 0/20 & $< 10^{-4}$ & N/A & 1.1489 $\pm$ 0.1823 & $< 10^{-4}$ \\
+AdaBelief & 0.1 & 0.1077 $\pm$ 0.0708 & 6/20 & 1.0000 & 0.1 & 0.3773 $\pm$ 0.2934 & 1.0000 \\
+RMSProp & 0.1 & 0.1194 $\pm$ 0.0614 & 0/20 & 0.6073 & 0.1 & 0.3947 $\pm$ 0.2348 & 0.5270 \\
+Yogi & 0.1 & 0.1381 $\pm$ 0.0597 & 2/20 & 0.3479 & 0.1 & 0.4315 $\pm$ 0.2859 & 0.9819 \\
+Diag-Hessian & 0.1 & 0.0798 $\pm$ 0.0724 & 4/20 & 1.0000 & 0.1 & 0.3445 $\pm$ 0.2277 & 1.0000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

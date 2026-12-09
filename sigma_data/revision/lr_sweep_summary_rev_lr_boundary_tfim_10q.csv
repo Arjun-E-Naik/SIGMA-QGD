@@ -1,0 +1,8 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+SIGMA-QGD v9.0,0.2,0.204234,0.172364,"TFIM (J=1, h=0.5)",10,15
+Adam,0.2,0.010323,0.004504,"TFIM (J=1, h=0.5)",10,15
+AdaBelief,0.2,0.009815,0.004312,"TFIM (J=1, h=0.5)",10,15
+RMSProp,0.2,0.652068,0.202875,"TFIM (J=1, h=0.5)",10,15
+Yogi,0.2,0.013951,0.01701,"TFIM (J=1, h=0.5)",10,15
+Diag-Hessian,0.2,0.425087,0.01037,"TFIM (J=1, h=0.5)",10,15
+Diag-QNG,0.2,0.880671,0.3687,"TFIM (J=1, h=0.5)",10,15

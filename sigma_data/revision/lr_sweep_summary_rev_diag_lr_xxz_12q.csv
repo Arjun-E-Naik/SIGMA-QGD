@@ -1,0 +1,3 @@
+method,best_lr,best_gap,best_std,ham,n_qubits,n_seeds
+Diag-Hessian-Abs,0.1,2.064381,0.801809,"XXZ (Jxy=1, Jz=0.5, h=0.1)",12,15
+Diag-Hessian-Sqrt,0.2,2.226689,0.950631,"XXZ (Jxy=1, Jz=0.5, h=0.1)",12,15

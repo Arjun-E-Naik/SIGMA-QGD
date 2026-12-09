@@ -8,13 +8,17 @@
 \toprule
 \multirow{2}{*}{\textbf{Configuration}} & \multicolumn{2}{c}{\textbf{TFIM 10q ($p=30$)}} & \multicolumn{2}{c}{\textbf{TFIM 12q ($p=36$)}} & \multicolumn{2}{c}{\textbf{XXZ 10q ($p=30$)}} & \multicolumn{2}{c}{\textbf{XXZ 12q ($p=36$)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-& $\Delta E$ (Ha) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ (Ha) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ (Ha) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ (Ha) & Ratio ($p_{\text{Holm}}$) \\
+& $\Delta E$ ($J=1$) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ ($J=1$) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ ($J=1$) & Ratio ($p_{\text{Holm}}$) & $\Delta E$ ($J=1$) & Ratio ($p_{\text{Holm}}$) \\
 \midrule
-\textbf{Full SIGMA-QGD} & 0.0095 $\pm$ 0.0021 & $1.00\times$ (Base) & 0.0111 $\pm$ 0.0014 & $1.00\times$ (Base) & 1.3575 $\pm$ 0.6476 & $1.00\times$ (Base) & 1.6880 $\pm$ 0.7614 & $1.00\times$ (Base) \\
-No Preconditioner ($\mathbf{F}=\mathbf{I}$) & 0.4562 $\pm$ 0.0292 & $48.25\times$ ($< 10^{-3}$) & 0.5669 $\pm$ 0.0186 & $50.92\times$ ($< 10^{-3}$) & 1.5493 $\pm$ 0.6635 & $1.14\times$ ($0.008$) & 2.0349 $\pm$ 0.7031 & $1.21\times$ ($0.021$) \\
-No Momentum ($\beta=0$) & 0.4202 $\pm$ 0.0820 & $44.44\times$ ($< 10^{-3}$) & 0.5544 $\pm$ 0.0604 & $49.80\times$ ($< 10^{-3}$) & 1.9141 $\pm$ 0.6795 & $1.41\times$ ($0.124$) & 1.9703 $\pm$ 0.5001 & $1.17\times$ ($0.506$) \\
-No Clipping ($c_{\text{clip}}=\infty$) & 0.0094 $\pm$ 0.0021 & $0.99\times$ ($0.606$) & 0.0112 $\pm$ 0.0015 & $1.01\times$ ($0.635$) & 1.3574 $\pm$ 0.6476 & $1.00\times$ ($0.635$) & 1.6880 $\pm$ 0.7614 & $1.00\times$ ($nan$) \\
-With Drift Correction & 0.0090 $\pm$ 0.0019 & $0.95\times$ ($0.606$) & 0.0109 $\pm$ 0.0011 & $0.98\times$ ($0.639$) & 1.3902 $\pm$ 0.6598 & $1.02\times$ ($0.890$) & 1.5979 $\pm$ 0.6847 & $0.95\times$ ($0.188$) \\
+\textbf{Full SIGMA-QGD (Welford)} & 0.0079 $\pm$ 0.0022 & $1.00\times$ (Base) & 0.0107 $\pm$ 0.0008 & $1.00\times$ (Base) & 1.4246 $\pm$ 0.7059 & $1.00\times$ (Base) & 2.0440 $\pm$ 0.8044 & $1.00\times$ (Base) \\
+No Preconditioner ($\mathbf{F}=\mathbf{I}$) & 0.4362 $\pm$ 0.0249 & $55.51\times$ ($< 10^{-3}$) & 0.6067 $\pm$ 0.0204 & $56.56\times$ ($< 10^{-3}$) & 1.8850 $\pm$ 0.7218 & $1.32\times$ ($< 10^{-3}$) & 2.5694 $\pm$ 1.0037 & $1.26\times$ ($0.121$) \\
+No Momentum ($\beta=0$) & 0.4719 $\pm$ 0.0228 & $60.06\times$ ($< 10^{-3}$) & 0.5344 $\pm$ 0.1021 & $49.82\times$ ($< 10^{-3}$) & 2.1278 $\pm$ 0.5741 & $1.49\times$ ($0.126$) & 2.3343 $\pm$ 0.7567 & $1.14\times$ ($1.000$) \\
+No Clipping ($c_{\text{clip}}=\infty$) & 0.0075 $\pm$ 0.0021 & $0.95\times$ ($0.762$) & 0.0107 $\pm$ 0.0008 & $1.00\times$ ($1.000$) & 1.4248 $\pm$ 0.7059 & $1.00\times$ ($0.362$) & 2.0441 $\pm$ 0.8043 & $1.00\times$ ($1.000$) \\
+With Drift Correction & 0.0072 $\pm$ 0.0030 & $0.92\times$ ($0.189$) & 0.0108 $\pm$ 0.0008 & $1.00\times$ ($1.000$) & 1.4793 $\pm$ 0.7032 & $1.04\times$ ($0.287$) & 2.3377 $\pm$ 1.0227 & $1.14\times$ ($0.511$) \\
+Sliding Window ($w=10$) & 0.0790 $\pm$ 0.0172 & $10.05\times$ ($< 10^{-3}$) & 0.0291 $\pm$ 0.0042 & $2.71\times$ ($< 10^{-3}$) & 1.4289 $\pm$ 0.4421 & $1.00\times$ ($0.362$) & 1.7425 $\pm$ 0.8518 & $0.85\times$ ($1.000$) \\
+Sliding Window ($w=20$) & 0.0753 $\pm$ 0.0979 & $9.58\times$ ($< 10^{-3}$) & 0.0217 $\pm$ 0.0122 & $2.02\times$ ($< 10^{-3}$) & 1.2835 $\pm$ 0.4375 & $0.90\times$ ($0.333$) & 1.7738 $\pm$ 0.7021 & $0.87\times$ ($1.000$) \\
+Sliding Window ($w=30$) & 0.0379 $\pm$ 0.0959 & $4.83\times$ ($< 10^{-3}$) & 0.0120 $\pm$ 0.0015 & $1.12\times$ ($0.016$) & 1.2566 $\pm$ 0.4418 & $0.88\times$ ($0.362$) & 1.9190 $\pm$ 0.8369 & $0.94\times$ ($1.000$) \\
+EMA Variance ($w=20$) & 0.0556 $\pm$ 0.0083 & $7.08\times$ ($< 10^{-3}$) & 0.0228 $\pm$ 0.0020 & $2.12\times$ ($< 10^{-3}$) & 1.4888 $\pm$ 0.7126 & $1.05\times$ ($0.319$) & 2.1643 $\pm$ 0.9588 & $1.06\times$ ($1.000$) \\
 \bottomrule
 \end{tabular}
 \end{table*}

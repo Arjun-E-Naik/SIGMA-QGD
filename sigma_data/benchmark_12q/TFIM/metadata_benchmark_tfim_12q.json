@@ -1,0 +1,54 @@
+{
+  "timestamp_utc": "2026-12-07T13:51:48.954245Z",
+  "git_sha": "unknown",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "packages": {
+    "pennylane": "0.45.1",
+    "numpy": "2.1.3",
+    "scipy": "1.16.3"
+  },
+  "backend": "CPU (lightning.qubit)",
+  "exact_energies": {
+    "tfim_12q": -12.762569151024076
+  },
+  "config": {
+    "experiment": "benchmark",
+    "hamiltonian": "tfim",
+    "n_qubits": 12,
+    "reps": 3,
+    "n_seeds": 20,
+    "seed_offset": 0,
+    "max_steps": 200,
+    "methods": [
+      "SIGMA-QGD v9.0",
+      "Adam",
+      "COBYLA",
+      "SPSA",
+      "Diag-QNG",
+      "QN-SPSA",
+      "AdaBelief",
+      "RMSProp",
+      "Yogi",
+      "Diag-Hessian"
+    ],
+    "sigma_qgd": {
+      "eta_0": 0.05,
+      "lambda_reg": 0.005,
+      "multiplier": 0.5,
+      "use_restarts": false
+    },
+    "baselines": {
+      "use_optimal_lrs": true,
+      "lr_by_method": {
+        "Adam": 0.1,
+        "AdaBelief": 0.1,
+        "RMSProp": 0.01,
+        "Yogi": 0.1,
+        "Diag-Hessian": 0.1,
+        "Diag-QNG": 0.1
+      }
+    },
+    "out_tag": "benchmark_tfim_12q"
+  }
+}

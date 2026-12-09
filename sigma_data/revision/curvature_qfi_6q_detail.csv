@@ -1,0 +1,11 @@
+regime,seed,pearson_Q_absH,spearman_Q_absH,pearson_Q_H2,spearman_Q_H2,diag_qfi_min,diag_qfi_max,diag_qfi_std,pearson_Q_QFI,spearman_Q_QFI,pearson_absH_QFI,spearman_absH_QFI
+TFIM 6q,0,0.42465,0.40192,0.40365,0.40192,0.25,0.25,0.0,nan,nan,nan,nan
+TFIM 6q,1,0.444233,0.460354,0.425824,0.460354,0.25,0.25,0.0,nan,nan,nan,nan
+TFIM 6q,2,0.426479,0.424649,0.395858,0.424649,0.25,0.25,0.0,nan,nan,nan,nan
+TFIM 6q,3,0.437641,0.387543,0.47899,0.387543,0.25,0.25,0.0,nan,nan,nan,nan
+TFIM 6q,4,0.388785,0.443199,0.363239,0.443199,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,0,0.35836,0.53593,0.39216,0.53593,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,1,0.254494,0.173275,0.259737,0.173275,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,2,0.415071,0.467761,0.438434,0.467761,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,3,0.628275,0.692986,0.660696,0.692986,0.25,0.25,0.0,nan,nan,nan,nan
+XXZ 6q,4,0.326502,0.328103,0.291845,0.328103,0.25,0.25,0.0,nan,nan,nan,nan

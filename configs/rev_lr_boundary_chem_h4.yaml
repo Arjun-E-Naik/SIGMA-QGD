@@ -1,0 +1,22 @@
+experiment: lr_sweep
+hamiltonian: h4
+n_qubits: 8
+reps: 3
+n_seeds: 15
+seed_offset: 1000
+max_steps: 200
+workers: auto
+lr_values:
+- 0.2
+methods:
+- SIGMA-QGD v9.0
+- Adam
+- AdaBelief
+- RMSProp
+- Yogi
+- Diag-Hessian
+- Diag-QNG
+sigma_qgd:
+  multiplier: 0.5
+  lambda_reg: 0.005
+out_tag: rev_lr_boundary_chem_h4

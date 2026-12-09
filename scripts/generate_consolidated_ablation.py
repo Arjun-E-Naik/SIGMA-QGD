@@ -13,6 +13,14 @@ import csv
 import numpy as np
 import matplotlib.pyplot as plt
 
+def _find_ablation_file(data_dir: str, filename: str) -> str:
+    for sub in ("", "data", "TFIM", "XXZ"):
+        cand = os.path.join(data_dir, sub, filename) if sub else os.path.join(data_dir, filename)
+        if os.path.exists(cand):
+            return cand
+    return os.path.join(data_dir, filename)
+
+
 def load_ablation_data(data_dir):
     """
     Load all 4 ablation results and significance files.
@@ -27,8 +35,8 @@ def load_ablation_data(data_dir):
     
     data = {}
     for key, title, res_file, sig_file in regimes:
-        res_path = os.path.join(data_dir, res_file)
-        sig_path = os.path.join(data_dir, sig_file)
+        res_path = _find_ablation_file(data_dir, res_file)
+        sig_path = _find_ablation_file(data_dir, sig_file)
         
         # Load significance mapping
         sig_map = {}
@@ -79,19 +87,23 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
         "figure.titlesize": 12,
     })
     
-    fig, axes = plt.subplots(2, 2, figsize=(11, 7.5))
+    fig, axes = plt.subplots(2, 2, figsize=(12.5, 9.2))
     
     # Palette
     c_base = "#00C9A7"      # Teal for full model
-    c_critical = "#D95F02"  # Terracotta / Coral for critical components
-    c_neutral = "#7570B3"   # Slate purple for invariant components
+    c_critical = "#D95F02"  # Terracotta / Coral for degraded ablations
+    c_neutral = "#7570B3"   # Slate purple for invariant / window variants
     
     config_labels_clean = {
-        "Full v9.0": "Full SIGMA-QGD (Default)",
-        "No preconditioner": r"No Preconditioner ($\mathbf{F}=\mathbf{I}$)",
-        "No momentum": "No Momentum ($\\beta=0$)",
-        "No clipping": "No Clipping ($c_{\\rm clip}=\\infty$)",
+        "Full v9.0": "Full SIGMA-QGD (Welford)",
+        "No preconditioner": r"No Precond. ($\mathbf{F}=\mathbf{I}$)",
+        "No momentum": r"No Momentum ($\beta=0$)",
+        "No clipping": r"No Clipping ($c_{\rm clip}=\infty$)",
         "With drift correct.": "With Drift Correction",
+        "Sliding window (w=10)": "Sliding Window ($w=10$)",
+        "Sliding window (w=20)": "Sliding Window ($w=20$)",
+        "Sliding window (w=30)": "Sliding Window ($w=30$)",
+        "EMA variance (w=20)": "EMA Variance ($w=20$)",
     }
     
     panels = [
@@ -113,9 +125,14 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
         colors = []
         for c in c_list:
             cfg_name = c["config"]
+            p_h = str(c.get("p_value_holm", "---"))
+            try:
+                is_sig_worse = float(p_h) < 0.05 and float(c["ratio"]) > 1.0
+            except ValueError:
+                is_sig_worse = False
             if "Full" in cfg_name:
                 colors.append(c_base)
-            elif "No precond" in cfg_name or "No momentum" in cfg_name:
+            elif "No precond" in cfg_name or "No momentum" in cfg_name or is_sig_worse:
                 colors.append(c_critical)
             else:
                 colors.append(c_neutral)
@@ -188,16 +205,20 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
     tex_content.append("\\toprule")
     tex_content.append("\\multirow{2}{*}{\\textbf{Configuration}} & \\multicolumn{2}{c}{\\textbf{TFIM 10q ($p=30$)}} & \\multicolumn{2}{c}{\\textbf{TFIM 12q ($p=36$)}} & \\multicolumn{2}{c}{\\textbf{XXZ 10q ($p=30$)}} & \\multicolumn{2}{c}{\\textbf{XXZ 12q ($p=36$)}} \\\\")
     tex_content.append("\\cmidrule(lr){2-3} \\cmidrule(lr){4-5} \\cmidrule(lr){6-7} \\cmidrule(lr){8-9}")
-    tex_content.append("& $\\Delta E$ (Ha) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ (Ha) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ (Ha) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ (Ha) & Ratio ($p_{\\text{Holm}}$) \\\\")
+    tex_content.append("& $\\Delta E$ ($J=1$) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ ($J=1$) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ ($J=1$) & Ratio ($p_{\\text{Holm}}$) & $\\Delta E$ ($J=1$) & Ratio ($p_{\\text{Holm}}$) \\\\")
     tex_content.append("\\midrule")
     
-    # Rows: Full, No precond, No momentum, No clipping, With drift correct
+    # Rows: All 9 ablated configurations (components + sliding windows + EMA)
     ordered_cfgs = [
-        ("Full v9.0", "\\textbf{Full SIGMA-QGD}"),
-        ("No preconditioner", "No Preconditioner ($\\mathbf{F}=\\mathbf{I}$)"),
-        ("No momentum", "No Momentum ($\\beta=0$)"),
-        ("No clipping", "No Clipping ($c_{\\text{clip}}=\\infty$)"),
+        ("Full v9.0", r"\textbf{Full SIGMA-QGD (Welford)}"),
+        ("No preconditioner", r"No Preconditioner ($\mathbf{F}=\mathbf{I}$)"),
+        ("No momentum", r"No Momentum ($\beta=0$)"),
+        ("No clipping", r"No Clipping ($c_{\text{clip}}=\infty$)"),
         ("With drift correct.", "With Drift Correction"),
+        ("Sliding window (w=10)", r"Sliding Window ($w=10$)"),
+        ("Sliding window (w=20)", r"Sliding Window ($w=20$)"),
+        ("Sliding window (w=30)", r"Sliding Window ($w=30$)"),
+        ("EMA variance (w=20)", r"EMA Variance ($w=20$)"),
     ]
     
     def format_cell(c):
@@ -275,7 +296,7 @@ def generate_consolidated_ablation(data_dir: str, out_dirs: list):
 if __name__ == "__main__":
     data_directory = "sigma_data/ablation_results"
     output_directories = [
+        "figures",
         "sigma_data/ablation_results",
-        "sigma_results/ablation_results"
     ]
     generate_consolidated_ablation(data_directory, output_directories)
